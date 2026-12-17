@@ -8,7 +8,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from routeplanner.stopdata import sources
-from routeplanner.stopdata.build import build, write_report, write_stops
+from routeplanner.stopdata.build import build, write_places, write_report, write_stops
 
 
 class Command(BaseCommand):
@@ -22,6 +22,7 @@ class Command(BaseCommand):
         parser.add_argument("--raw-dir", type=Path, default=data_dir / "raw")
         parser.add_argument("--out", type=Path, default=settings.STOPS_FILE)
         parser.add_argument("--report", type=Path, default=data_dir / "stops_report.json")
+        parser.add_argument("--places-out", type=Path, default=settings.PLACES_FILE)
         parser.add_argument(
             "--duplicate-rule",
             choices=["median", "mean", "min", "max", "first", "last"],
@@ -37,10 +38,11 @@ class Command(BaseCommand):
         raw_dir: Path = options["raw_dir"]
         if not options["skip_download"]:
             sources.download_all(raw_dir, settings.HTTP_USER_AGENT, force=options["force_download"])
-        stops, report = build(options["fuel_csv"], raw_dir, options["duplicate_rule"])
-        write_stops(stops, options["out"])
-        write_report(report, stops, options["report"])
-        counts = ", ".join(f"{k}: {v}" for k, v in report.precision.most_common())
+        result = build(options["fuel_csv"], raw_dir, options["duplicate_rule"])
+        write_stops(result.stops, options["out"])
+        write_places(result.census_places, options["places_out"])
+        write_report(result.report, result.stops, options["report"])
+        counts = ", ".join(f"{k}: {v}" for k, v in result.report.precision.most_common())
         self.stdout.write(
-            self.style.SUCCESS(f"Wrote {len(stops)} stops to {options['out']} ({counts}).")
+            self.style.SUCCESS(f"Wrote {len(result.stops)} stops to {options['out']} ({counts}).")
         )

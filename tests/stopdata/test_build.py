@@ -22,10 +22,17 @@ def test_build_stops_command(raw_dir: Path, tmp_path: Path) -> None:
     fuel = tmp_path / "fuel.csv"
     fuel.write_text(FUEL_CSV, encoding="utf-8")
     out, report_path = tmp_path / "stops.csv", tmp_path / "report.json"
+    places = tmp_path / "places.csv"
     call_command(
         "build_stops", "--skip-download", f"--fuel-csv={fuel}", f"--raw-dir={raw_dir}",
-        f"--out={out}", f"--report={report_path}",
+        f"--out={out}", f"--report={report_path}", f"--places-out={places}",
     )  # fmt: skip
+    assert places.read_text().splitlines() == [
+        "name,state,lat,lon",
+        "Gila Bend,AZ,32.955,-112.718",
+        "Big Cabin,OK,36.538,-95.222",
+        "Kansas City,TX,31.0,-97.0",
+    ]
 
     with out.open() as fh:
         stops = {int(r["opis_id"]): r for r in csv.DictReader(fh)}

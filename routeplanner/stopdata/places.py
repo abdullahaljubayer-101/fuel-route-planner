@@ -14,9 +14,9 @@ from typing import Literal
 import numpy as np
 from scipy.spatial import cKDTree
 
+from routeplanner.naming import name_keys, normalise
 from routeplanner.services.geo import unit_vectors
-from routeplanner.stopdata.names import name_keys, normalise
-from routeplanner.stopdata.us_states import STATE_BY_NAME, US_STATES
+from routeplanner.us_states import STATE_BY_NAME, US_STATES
 
 Tier = Literal["place", "cousub", "gnis"]
 TIERS: tuple[Tier, ...] = ("place", "cousub", "gnis")

@@ -1,7 +1,7 @@
 import pytest
 
+from routeplanner.naming import name_keys, normalise, strip_census_suffix
 from routeplanner.stopdata.addresses import Road, parse_exit_address
-from routeplanner.stopdata.names import name_keys, normalise, strip_census_suffix
 
 
 @pytest.mark.parametrize(

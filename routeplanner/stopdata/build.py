@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal
 
+from routeplanner.naming import strip_census_suffix
 from routeplanner.services.geo import haversine_miles
 from routeplanner.stopdata import sources
 from routeplanner.stopdata.addresses import parse_exit_address
@@ -24,7 +25,7 @@ from routeplanner.stopdata.places import (
     read_gazetteer,
     read_gnis_populated_places,
 )
-from routeplanner.stopdata.us_states import STATE_BY_NAME
+from routeplanner.us_states import STATE_BY_NAME
 
 Precision = Literal["exit", "place", "cousub", "gnis", "state"]
 PRECISIONS: tuple[Precision, ...] = ("exit", "place", "cousub", "gnis", "state")
@@ -145,20 +146,43 @@ def place_stops(
     return placed
 
 
-def build(
-    fuel_csv: Path, raw_dir: Path, duplicate_rule: DuplicateRule
-) -> tuple[list[PlacedStop], BuildReport]:
+@dataclass(frozen=True, slots=True)
+class BuildResult:
+    stops: list[PlacedStop]
+    census_places: list[Place]
+    report: BuildReport
+
+
+def build(fuel_csv: Path, raw_dir: Path, duplicate_rule: DuplicateRule) -> BuildResult:
     stations, cleaning = read_stations(fuel_csv, duplicate_rule)
     report = BuildReport(cleaning=cleaning)
+    census_places = read_gazetteer(raw_dir / sources.PLACES.filename, "place")
     place_list = [
-        *read_gazetteer(raw_dir / sources.PLACES.filename, "place"),
+        *census_places,
         *read_gazetteer(raw_dir / sources.COUSUBS.filename, "cousub"),
         *read_gnis_populated_places(raw_dir / sources.GNIS.filename),
     ]
     exits = ExitIndex(read_overpass_junctions(raw_dir / sources.JUNCTIONS.filename))
     centres = read_state_centres(raw_dir / sources.STATE_CENTRES.filename)
     stops = place_stops(stations, PlaceIndex(place_list), exits, centres, report)
-    return stops, report
+    return BuildResult(stops, census_places, report)
+
+
+def write_places(places: list[Place], path: Path) -> None:
+    """US places for the API's local 'City, ST' lookup (one row per name and state).
+
+    Where one name appears twice in a state, the larger place is kept.
+    """
+    best: dict[tuple[str, str], Place] = {}
+    for place in places:
+        key = (strip_census_suffix(place.name), place.state)
+        if key not in best or place.uncertainty_miles > best[key].uncertainty_miles:
+            best[key] = place
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh, lineterminator="\n")
+        writer.writerow(("name", "state", "lat", "lon"))
+        for (name, state), place in sorted(best.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+            writer.writerow((name, state, round(place.lat, 6), round(place.lon, 6)))
 
 
 def write_stops(stops: list[PlacedStop], path: Path) -> None:

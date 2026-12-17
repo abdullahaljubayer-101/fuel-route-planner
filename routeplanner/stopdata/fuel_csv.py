@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from routeplanner.stopdata.us_states import US_STATES
+from routeplanner.us_states import US_STATES
 
 DuplicateRule = Literal["median", "mean", "min", "max", "first", "last"]
 

@@ -90,6 +90,7 @@ LOGGING = {
 # --- Application settings -------------------------------------------------------------------
 
 STOPS_FILE = Path(env_str("STOPS_FILE", str(BASE_DIR / "data" / "stops.csv")))
+PLACES_FILE = Path(env_str("PLACES_FILE", str(BASE_DIR / "data" / "us_places.csv")))
 
 # Outside services. All free and keyless; see docs/DECISIONS.md.
 HTTP_USER_AGENT = env_str("HTTP_USER_AGENT", "fuel-route-api/1.0 (+set HTTP_USER_AGENT in .env)")
