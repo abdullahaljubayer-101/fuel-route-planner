@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import struct
 import zipfile
 from pathlib import Path
 
@@ -9,19 +10,27 @@ import pytest
 
 from routeplanner.stopdata import sources
 
-GAZ_HEADER = (
+GAZ_HEADER = (  # 2025 format: pipe separated
+    "USPS|GEOID|GEOIDFQ|ANSICODE|NAME|LSAD|FUNCSTAT|ALAND|AWATER|ALAND_SQMI|AWATER_SQMI"
+    "|INTPTLAT|INTPTLONG"
+)
+GAZ_HEADER_2024 = (  # 2024 and earlier: tab separated, last header padded with spaces
     "USPS	GEOID	ANSICODE	NAME	LSAD	FUNCSTAT	ALAND	AWATER	ALAND_SQMI	AWATER_SQMI"
-    "	INTPTLAT	INTPTLONG" + " " * 40  # the real files pad the last header with spaces
+    "	INTPTLAT	INTPTLONG" + " " * 40
 )
 
 
 def gaz_line(state: str, name: str, area: float, lat: float, lon: float) -> str:
+    return f"{state}|0|0|0|{name}|25|A|0|0|{area}|0|{lat}|{lon}"
+
+
+def gaz_line_2024(state: str, name: str, area: float, lat: float, lon: float) -> str:
     return f"{state}\t0\t0\t{name}\t25\tA\t0\t0\t{area}\t0\t{lat}\t{lon}   "
 
 
-def write_gazetteer(path: Path, lines: list[str]) -> None:
+def write_gazetteer(path: Path, lines: list[str], header: str = GAZ_HEADER) -> None:
     with zipfile.ZipFile(path, "w") as zf:
-        zf.writestr(path.stem + ".txt", "\n".join([GAZ_HEADER, *lines]) + "\n")
+        zf.writestr(path.stem + ".txt", "\n".join([header, *lines]) + "\n")
 
 
 GNIS_HEADER = "|".join(
@@ -105,4 +114,14 @@ def raw_dir(tmp_path: Path) -> Path:
         "48,Texas,1,30.94,-97.39\n42,Pennsylvania,1,40.68,-77.11\n",
         encoding="utf-8",
     )
+    with zipfile.ZipFile(raw / sources.US_OUTLINE.filename, "w") as zf:
+        zf.writestr("cb_2024_us_nation_5m.shp", square_shapefile())
     return raw
+
+
+def square_shapefile() -> bytes:
+    """A .shp file with one square polygon (ESRI layout: 100-byte header, then records)."""
+    ring = [(-100.0, 30.0), (-90.0, 30.0), (-90.0, 40.0), (-100.0, 40.0), (-100.0, 30.0)]
+    content = struct.pack("<i4d", 5, 0, 0, 0, 0) + struct.pack("<iii", 1, len(ring), 0)
+    content += struct.pack(f"<{2 * len(ring)}d", *(c for p in ring for c in p))
+    return b"\0" * 100 + struct.pack(">ii", 1, len(content) // 2) + content

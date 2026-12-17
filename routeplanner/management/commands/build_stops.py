@@ -8,6 +8,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from routeplanner.stopdata import sources
+from routeplanner.stopdata.boundary import build_boundary
 from routeplanner.stopdata.build import build, write_places, write_report, write_stops
 
 
@@ -23,6 +24,7 @@ class Command(BaseCommand):
         parser.add_argument("--out", type=Path, default=settings.STOPS_FILE)
         parser.add_argument("--report", type=Path, default=data_dir / "stops_report.json")
         parser.add_argument("--places-out", type=Path, default=settings.PLACES_FILE)
+        parser.add_argument("--boundary-out", type=Path, default=settings.US_BOUNDARY_FILE)
         parser.add_argument(
             "--duplicate-rule",
             choices=["median", "mean", "min", "max", "first", "last"],
@@ -42,6 +44,8 @@ class Command(BaseCommand):
         write_stops(result.stops, options["out"])
         write_places(result.census_places, options["places_out"])
         write_report(result.report, result.stops, options["report"])
+        points = build_boundary(raw_dir / sources.US_OUTLINE.filename, options["boundary_out"])
+        self.stdout.write(f"Wrote the US outline ({points} points) to {options['boundary_out']}.")
         counts = ", ".join(f"{k}: {v}" for k, v in result.report.precision.most_common())
         self.stdout.write(
             self.style.SUCCESS(f"Wrote {len(result.stops)} stops to {options['out']} ({counts}).")

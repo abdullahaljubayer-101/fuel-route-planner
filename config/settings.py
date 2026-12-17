@@ -91,6 +91,7 @@ LOGGING = {
 
 STOPS_FILE = Path(env_str("STOPS_FILE", str(BASE_DIR / "data" / "stops.csv")))
 PLACES_FILE = Path(env_str("PLACES_FILE", str(BASE_DIR / "data" / "us_places.csv")))
+US_BOUNDARY_FILE = Path(env_str("US_BOUNDARY_FILE", str(BASE_DIR / "data" / "us_boundary.json")))
 
 # Outside services. All free and keyless; see docs/DECISIONS.md.
 HTTP_USER_AGENT = env_str("HTTP_USER_AGENT", "fuel-route-api/1.0 (+set HTTP_USER_AGENT in .env)")
@@ -102,4 +103,4 @@ NOMINATIM_URL = env_str("NOMINATIM_URL", "https://nominatim.openstreetmap.org")
 VALHALLA_URL = env_str("VALHALLA_URL", "https://valhalla1.openstreetmap.de")
 OSRM_URL = env_str("OSRM_URL", "https://router.project-osrm.org")
 # Above this straight-line distance the Valhalla public server refuses a route, so OSRM is used.
-VALHALLA_MAX_STRAIGHT_LINE_MILES = env_float("VALHALLA_MAX_STRAIGHT_LINE_MILES", 930.0)
+VALHALLA_MAX_STRAIGHT_LINE_MILES = env_float("VALHALLA_MAX_STRAIGHT_LINE_MILES", 925.0)

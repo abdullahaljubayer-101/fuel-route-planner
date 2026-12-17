@@ -44,8 +44,11 @@ def _gazetteer_rows(zip_path: Path) -> Iterator[dict[str, str]]:
         member = next(n for n in zf.namelist() if n.lower().endswith(".txt"))
         with zf.open(member) as fh:
             text = io.TextIOWrapper(fh, encoding="utf-8-sig", errors="replace")
-            reader = csv.reader(text, delimiter="\t")
-            header = [h.strip() for h in next(reader)]
+            first = text.readline()
+            # 2025 files are pipe separated; 2024 and earlier are tab separated.
+            delimiter = "|" if "|" in first else "\t"
+            header = [h.strip() for h in first.split(delimiter)]
+            reader = csv.reader(text, delimiter=delimiter)
             for row in reader:
                 yield dict(zip(header, (v.strip() for v in row), strict=False))
 

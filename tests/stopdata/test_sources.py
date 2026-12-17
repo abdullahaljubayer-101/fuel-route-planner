@@ -25,7 +25,7 @@ def gnis_zip() -> bytes:
 
 @respx.mock
 def test_download_all_fetches_each_source_once(tmp_path: Path) -> None:
-    for source in (sources.PLACES, sources.COUSUBS, sources.STATE_CENTRES):
+    for source in (sources.PLACES, sources.COUSUBS, sources.STATE_CENTRES, sources.US_OUTLINE):
         respx.get(source.url).mock(return_value=httpx.Response(200, content=b"file"))
     respx.get(sources.GNIS.url).mock(return_value=httpx.Response(200, content=gnis_zip()))
     overpass = respx.post(sources.OVERPASS_URL).mock(

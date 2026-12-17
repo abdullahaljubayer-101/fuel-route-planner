@@ -39,7 +39,14 @@ def normalise(name: str) -> str:
     text = re.sub(r"[.'`]", "", text)
     text = re.sub(r"[^A-Z0-9]+", " ", text)
     words = [_WORD_FIXES.get(w, w) for w in text.split()]
-    return " ".join(words)
+    # "Mc Kees Rocks" and "McKees Rocks" are the same town: join a lone MC to the next word.
+    joined: list[str] = []
+    for word in words:
+        if joined and joined[-1] == "MC":
+            joined[-1] += word
+        else:
+            joined.append(word)
+    return " ".join(joined)
 
 
 def name_keys(official_name: str) -> tuple[str, set[str]]:

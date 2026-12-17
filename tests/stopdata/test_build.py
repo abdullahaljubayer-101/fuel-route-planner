@@ -22,11 +22,13 @@ def test_build_stops_command(raw_dir: Path, tmp_path: Path) -> None:
     fuel = tmp_path / "fuel.csv"
     fuel.write_text(FUEL_CSV, encoding="utf-8")
     out, report_path = tmp_path / "stops.csv", tmp_path / "report.json"
-    places = tmp_path / "places.csv"
+    places, outline = tmp_path / "places.csv", tmp_path / "boundary.json"
     call_command(
         "build_stops", "--skip-download", f"--fuel-csv={fuel}", f"--raw-dir={raw_dir}",
         f"--out={out}", f"--report={report_path}", f"--places-out={places}",
+        f"--boundary-out={outline}",
     )  # fmt: skip
+    assert json.loads(outline.read_text())[0][0] == [-100.0, 30.0]
     assert places.read_text().splitlines() == [
         "name,state,lat,lon",
         "Gila Bend,AZ,32.955,-112.718",

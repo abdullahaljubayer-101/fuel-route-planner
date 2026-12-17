@@ -29,6 +29,8 @@ def test_strip_census_suffix(official: str, expected: str) -> None:
         ("O'Fallon", "OFALLON"),
         ("Cañon City", "CANON CITY"),
         ("  Big   Cabin ", "BIG CABIN"),
+        ("Mc Kees Rocks", "MCKEES ROCKS"),
+        ("McKees Rocks", "MCKEES ROCKS"),
     ],
 )
 def test_normalise(raw: str, expected: str) -> None:

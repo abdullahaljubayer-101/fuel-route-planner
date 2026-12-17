@@ -11,7 +11,7 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-GAZETTEER_YEAR = 2024
+GAZETTEER_YEAR = 2025
 _GAZ = f"https://www2.census.gov/geo/docs/maps-data/data/gazetteer/{GAZETTEER_YEAR}_Gazetteer"
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 
@@ -59,7 +59,12 @@ JUNCTIONS = Source(
     OVERPASS_URL,
     "OpenStreetMap motorway exits via the Overpass API (one query)",
 )
-ALL_SOURCES = (PLACES, COUSUBS, STATE_CENTRES, GNIS, JUNCTIONS)
+US_OUTLINE = Source(
+    "cb_2024_us_nation_5m.zip",
+    "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_nation_5m.zip",
+    "US Census cartographic boundary: the national outline (1:5,000,000)",
+)
+ALL_SOURCES = (PLACES, COUSUBS, STATE_CENTRES, GNIS, JUNCTIONS, US_OUTLINE)
 
 
 def _shrink_gnis(zipped: bytes) -> bytes:

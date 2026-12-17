@@ -10,6 +10,7 @@ from routeplanner.stopdata.places import (
     read_gazetteer,
     read_gnis_populated_places,
 )
+from tests.stopdata.conftest import GAZ_HEADER_2024, gaz_line_2024, write_gazetteer
 
 
 @pytest.fixture
@@ -113,3 +114,10 @@ def test_split_interstate_matches_plain_ref(exits: ExitIndex) -> None:
 
 def test_no_candidates_no_match(places: PlaceIndex) -> None:
     assert match_exit([], [(1.0, 1.0)], "OK", places.nearest_state) is None
+
+
+def test_reads_the_older_tab_separated_gazetteer(tmp_path: Path) -> None:
+    path = tmp_path / "2024_Gaz_place_national.zip"
+    write_gazetteer(path, [gaz_line_2024("OK", "Tulsa city", 197.0, 36.1, -95.9)], GAZ_HEADER_2024)
+    (place,) = read_gazetteer(path, "place")
+    assert (place.name, place.state, place.lat) == ("Tulsa city", "OK", 36.1)
