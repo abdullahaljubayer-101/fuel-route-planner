@@ -25,7 +25,7 @@ Each entry: the decision, the options weighed, and why. Newest last.
 - The greedy is optimal when the fuel used between two points does not depend on which stops are used. Counting detours breaks that, so the exact DP is used then.
 
 ## D7. Duplicate IDs: median price
-- 597 IDs have several prices, same station and rack, no date. Options: lowest, highest, mean, median, first or last row.
+- 568 US IDs have several rows (487 of them with different prices), same station and rack, no date. Options: lowest, highest, mean, median, first or last row.
 - Chosen: median. With no date there is no "latest" price. The lowest would favour stations that happen to have more rows, and one stale low price could steer the plan. The median is robust to one odd value. The rule is a script option.
 
 ## D8. Fuel defaults: start full, may finish empty, detours not counted
@@ -37,3 +37,25 @@ Each entry: the decision, the options weighed, and why. Newest last.
 
 ## D10. GET endpoint as well as POST
 - `GET /api/v1/route-plans/?start=...&finish=...` lets a reviewer try it from a browser. POST stays the main endpoint for JSON input.
+
+## D11. mypy 2.4.1, not the newest
+- django-stubs 6.1.3 (needed for strict typing of Django 6.1) supports mypy below 2.5, so mypy stays at 2.4.1. Every other package is at its latest stable version.
+- python-dotenv loads `.env` so `make run` works with no exported variables.
+
+## D12. Census Gazetteer 2025
+- The 2025 files exist (checked 17 Dec 2026) and are newer than 2024. They are pipe separated where earlier years used tabs; the reader handles both.
+
+## D13. Exit matching rules
+- The fuel list writes exits like "I-44, EXIT 283". The script matches road and exit number to OpenStreetMap motorway exits, and picks the one nearest the stop's town.
+- Some states renumbered their exits. OSM keeps the earlier number in `old_ref`; both numbers are matched.
+- An exit more than 15 miles from the edge of the town (its centre less its radius) is treated as a mismatch and the town is used. Before this rule, a few matches were clearly wrong (for example "Salisbury, MA, I-95 exit 60" matched the new exit 60, 24 miles south). The rule drops 17 of 3,445 matches.
+- Options weighed: no distance limit (more wrong matches), a fixed 25-mile limit (lets renumbered exits through), a 10-mile limit (rejects real ones, for example Plateau, TX, which uses a Van Horn address 20 miles away).
+
+## D14. Valhalla limit: pick OSRM above 925 miles
+- Live check (17 Dec 2026): the public server's limit is 1,500,000 m. A trip 930.0 miles apart in a straight line worked; 931.6 miles was rejected with error 154. 1,500 km is 932.1 miles, but the server's distance maths differs slightly from ours, so the switch is at 925 miles. It is a setting.
+
+## D15. US check: Census 1:5,000,000 outline
+- The 1:20,000,000 file is too coarse at the borders: it puts Windsor, Ontario inside the US. The 1:5,000,000 file gets every border and coast test right (Windsor, Tijuana, Juarez, Nuevo Laredo and Sault Ste. Marie, Ontario outside; Detroit, Key West, Point Roberts and San Juan inside). A 1:500,000 national file is not published for 2024. The outline is 640 KB and a check takes about 0.3 ms.
+
+## D16. Nominatim must not be limited to the US
+- Live check: with `countrycodes=us`, "Toronto, Canada" returned a street in Bismarck, North Dakota. The geocoder will search without that filter and reject results outside the US, so the error is honest.

@@ -1,0 +1,39 @@
+{
+  "cleaning": {
+    "rows_read": 8151,
+    "rows_with_stray_spaces": 1428,
+    "dropped_bad_price": 0,
+    "dropped_bad_id": 0,
+    "duplicate_ids": 568,
+    "duplicate_ids_with_different_prices": 487,
+    "duplicate_ids_with_different_names": 227,
+    "exact_duplicate_rows": 26,
+    "stations": 6626,
+    "dropped_non_us": {
+      "AB": 180,
+      "ON": 217,
+      "BC": 121,
+      "NB": 4,
+      "SK": 36,
+      "MB": 42,
+      "QC": 6,
+      "YT": 8,
+      "NS": 6
+    }
+  },
+  "precision": {
+    "exit": 3428,
+    "place": 3040,
+    "cousub": 79,
+    "gnis": 66,
+    "state": 13
+  },
+  "exit_addresses": 3672,
+  "exit_matched": 3428,
+  "town_ambiguous": 13,
+  "not_placed": 0,
+  "uncertainty_miles": {
+    "median": 0.5,
+    "p90": 2.83
+  }
+}

@@ -46,10 +46,13 @@ TEMPLATES = [
 # The API keeps no relational data: stops load from a file, results live in the cache.
 DATABASES: dict[str, dict[str, str]] = {}
 
+# Geocoding, routes and plans are cached on disk, so the cache survives restarts and is shared
+# by every worker process. The same folder holds the rate-limit lock files.
+CACHE_DIR = BASE_DIR / env_str("CACHE_DIR", ".cache")
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
-        "LOCATION": str(BASE_DIR / env_str("CACHE_DIR", ".cache")),
+        "LOCATION": str(CACHE_DIR),
         "TIMEOUT": 7 * 24 * 3600,
         "OPTIONS": {"MAX_ENTRIES": 5000},
     }
