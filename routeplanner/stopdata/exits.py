@@ -11,8 +11,10 @@ from pathlib import Path
 from routeplanner.services.geo import haversine_miles
 from routeplanner.stopdata.addresses import ExitAddress
 
-# A stop named after a town is rarely further than this from the town's centre.
-MAX_EXIT_TO_TOWN_MILES = 25.0
+# A stop's mailing town is rarely further than this from its exit, counted from the edge of
+# the town (its centre less its radius). Further away, the exit number is more likely a
+# renumbered or different exit than a real match, and the town is used instead.
+MAX_EXIT_TO_TOWN_MILES = 15.0
 # Exit nodes for both directions of one exit sit close together; they are averaged.
 SAME_EXIT_CLUSTER_MILES = 2.0
 EXIT_UNCERTAINTY_MILES = 0.5
@@ -64,7 +66,10 @@ def read_overpass_junctions(path: Path) -> list[ExitNode]:
             return
         tags = current.get("tags", {})
         assert isinstance(tags, dict)
-        for number, letter in _exit_refs(str(tags.get("ref", ""))):
+        # Several states renumbered their exits to match mileposts; OSM keeps the earlier
+        # number in old_ref, and the fuel list often still uses it.
+        refs = {*_exit_refs(str(tags.get("ref", ""))), *_exit_refs(str(tags.get("old_ref", "")))}
+        for number, letter in sorted(refs):
             nodes.append(
                 ExitNode(
                     number, letter, frozenset(roads), float(str(current["lat"])),
@@ -125,24 +130,25 @@ def _cluster(seed: ExitNode, nodes: Sequence[ExitNode]) -> ExitMatch:
 
 def match_exit(
     candidates: Sequence[ExitNode],
-    towns: Sequence[tuple[float, float]],
+    towns: Sequence[tuple[float, float, float]],
     state: str,
     state_of: Callable[[float, float], str],
 ) -> ExitMatch | None:
     """Pick the exit node that belongs to this stop.
 
-    With a known town: the candidate nearest to the town, if within MAX_EXIT_TO_TOWN_MILES.
+    With a known town (lat, lon, radius): the candidate nearest to the town's edge, if within
+    MAX_EXIT_TO_TOWN_MILES of it.
     Without one: the candidates in the right state, but only if they are all one exit.
     """
     if not candidates:
         return None
     if towns:
-        best = min(
-            candidates,
-            key=lambda n: min(haversine_miles(n.lat, n.lon, lat, lon) for lat, lon in towns),
-        )
-        distance = min(haversine_miles(best.lat, best.lon, lat, lon) for lat, lon in towns)
-        return _cluster(best, candidates) if distance <= MAX_EXIT_TO_TOWN_MILES else None
+
+        def from_town(node: ExitNode) -> float:
+            return min(haversine_miles(node.lat, node.lon, lat, lon) - r for lat, lon, r in towns)
+
+        best = min(candidates, key=from_town)
+        return _cluster(best, candidates) if from_town(best) <= MAX_EXIT_TO_TOWN_MILES else None
     in_state = [n for n in candidates if state_of(n.lat, n.lon) == state]
     if not in_state:
         return None

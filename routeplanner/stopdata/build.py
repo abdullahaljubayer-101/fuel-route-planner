@@ -110,7 +110,7 @@ def place_stops(
             report.exit_addresses += 1
             exit_match = match_exit(
                 exits.candidates(address),
-                [(t.lat, t.lon) for t in towns],
+                [(t.lat, t.lon, t.uncertainty_miles) for t in towns],
                 station.state,
                 places.nearest_state,
             )
