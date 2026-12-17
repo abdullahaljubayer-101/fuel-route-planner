@@ -163,18 +163,27 @@ def test_gap_error_says_where() -> None:
         plan_greedy([Station(300, 3.0), Station(900, 3.0)], 1000, R, start_fuel_miles=R)
     assert (err.value.gap_start_mile, err.value.gap_end_mile) == (300, 900)
     assert "mile 300.0 and mile 900.0" in str(err.value)
+    assert err.value.reason == "gap"
 
 
 def test_gap_at_the_start_with_empty_tank() -> None:
     with pytest.raises(NoFeasiblePlan) as err:
         plan_greedy([Station(10, 3.0)], 100, R, start_fuel_miles=0)
     assert err.value.gap_start_mile == 0
+    assert err.value.reason == "start_fuel"
+
+
+def test_gap_at_the_finish_when_fuel_must_be_left() -> None:
+    with pytest.raises(NoFeasiblePlan) as err:
+        plan_greedy([Station(200, 3.0)], 300, R, start_fuel_miles=R, end_fuel_miles=R)
+    assert (err.value.gap_start_mile, err.value.reason) == (200, "end_fuel")
 
 
 def test_detours_can_make_a_trip_impossible() -> None:
     # The only stop is 30 miles off the route: 490 + 2 x 30 is more than a tank.
-    with pytest.raises(NoFeasiblePlan):
+    with pytest.raises(NoFeasiblePlan) as err:
         plan_with_detours([Station(490, 3.0, off_route_miles=30)], 980, R, start_fuel_miles=R)
+    assert err.value.reason == "detour"
 
 
 def test_detour_counts_in_fuel_used() -> None:

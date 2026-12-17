@@ -28,6 +28,7 @@ import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
+from typing import Literal
 
 EPSILON = 1e-9
 
@@ -52,12 +53,22 @@ class Plan:
     fuel_used_miles: float  # route miles, plus detours when they count
 
 
-class NoFeasiblePlan(Exception):  # noqa: N818 (domain name, reads better at call sites)
-    """No plan exists: a stretch of the route is longer than one tank."""
+GapReason = Literal["gap", "start_fuel", "end_fuel", "detour"]
 
-    def __init__(self, gap_start_mile: float, gap_end_mile: float) -> None:
+
+class NoFeasiblePlan(Exception):  # noqa: N818 (domain name, reads better at call sites)
+    """No plan exists. `reason` says why:
+
+    - "gap": a stretch of the route between two stops is longer than one tank;
+    - "start_fuel": the starting fuel does not reach the first usable stop;
+    - "end_fuel": the last usable stop is too far from the finish to arrive with the fuel asked;
+    - "detour": every gap fits in a tank, but not once the detours to the stops are added.
+    """
+
+    def __init__(self, gap_start_mile: float, gap_end_mile: float, reason: GapReason) -> None:
         self.gap_start_mile = gap_start_mile
         self.gap_end_mile = gap_end_mile
+        self.reason = reason
         super().__init__(
             f"No fuel stop between mile {gap_start_mile:.1f} and mile {gap_end_mile:.1f}"
         )
@@ -75,9 +86,16 @@ def _check_inputs(
 
 
 def _find_gap(positions: Sequence[float], range_miles: float, route_miles: float) -> None:
-    for a, b in pairwise(positions):
+    """Positions are [virtual start, stations..., virtual finish], as built by the planners."""
+    last = len(positions) - 2
+    for i, (a, b) in enumerate(pairwise(positions)):
         if b - a > range_miles + EPSILON:
-            raise NoFeasiblePlan(max(a, 0.0), min(b, route_miles))
+            reason: GapReason = "gap"
+            if i == 0 and a < -EPSILON:
+                reason = "start_fuel"
+            elif i == last and b > route_miles + EPSILON:
+                reason = "end_fuel"
+            raise NoFeasiblePlan(max(a, 0.0), min(b, route_miles), reason)
 
 
 def plan_greedy(
@@ -174,7 +192,7 @@ def plan_with_detours(
 
     if cost_empty[0] == inf:
         # Every gap fits in one tank, but the detours make the plan impossible.
-        raise NoFeasiblePlan(0.0, route_miles)
+        raise NoFeasiblePlan(0.0, route_miles, "detour")
 
     purchases: list[Purchase] = []
     node, arrived_from_fill = 0, -1
