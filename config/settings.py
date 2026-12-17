@@ -1,0 +1,104 @@
+"""Django settings. Every value that differs between environments comes from the environment."""
+
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from config.env import env_bool, env_float, env_list, env_str
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+# Values already set in the real environment win over the .env file.
+load_dotenv(BASE_DIR / ".env", override=False)
+
+DEBUG = env_bool("DJANGO_DEBUG", default=False)
+SECRET_KEY = env_str("DJANGO_SECRET_KEY", "dev-only-insecure-key" if DEBUG else "")
+if not SECRET_KEY:
+    raise RuntimeError("Set DJANGO_SECRET_KEY (or DJANGO_DEBUG=true for local development).")
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", ["localhost", "127.0.0.1"])
+CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", [])
+
+INSTALLED_APPS = [
+    "django.contrib.staticfiles",
+    "rest_framework",
+    "drf_spectacular",
+    "routeplanner",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+    }
+]
+
+# The API keeps no relational data: stops load from a file, results live in the cache.
+DATABASES: dict[str, dict[str, str]] = {}
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": str(BASE_DIR / env_str("CACHE_DIR", ".cache")),
+        "TIMEOUT": 7 * 24 * 3600,
+        "OPTIONS": {"MAX_ENTRIES": 5000},
+    }
+}
+
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "UTC"
+USE_I18N = False
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_PERMISSION_CLASSES": [],
+    "UNAUTHENTICATED_USER": None,
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+    ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Fuel Route API",
+    "DESCRIPTION": "Plans a US truck route and the cheapest fuel stops along it.",
+    "VERSION": "1.0.0",
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": env_str("LOG_LEVEL", "INFO")},
+}
+
+# --- Application settings -------------------------------------------------------------------
+
+STOPS_FILE = Path(env_str("STOPS_FILE", str(BASE_DIR / "data" / "stops.csv")))
+
+# Outside services. All free and keyless; see docs/DECISIONS.md.
+HTTP_USER_AGENT = env_str("HTTP_USER_AGENT", "fuel-route-api/1.0 (+set HTTP_USER_AGENT in .env)")
+HTTP_CONNECT_TIMEOUT_S = env_float("HTTP_CONNECT_TIMEOUT_S", 3.0)
+HTTP_READ_TIMEOUT_S = env_float("HTTP_READ_TIMEOUT_S", 20.0)
+
+GEOCODER = env_str("GEOCODER", "nominatim")  # "nominatim" or "none" (local lookup only)
+NOMINATIM_URL = env_str("NOMINATIM_URL", "https://nominatim.openstreetmap.org")
+VALHALLA_URL = env_str("VALHALLA_URL", "https://valhalla1.openstreetmap.de")
+OSRM_URL = env_str("OSRM_URL", "https://router.project-osrm.org")
+# Above this straight-line distance the Valhalla public server refuses a route, so OSRM is used.
+VALHALLA_MAX_STRAIGHT_LINE_MILES = env_float("VALHALLA_MAX_STRAIGHT_LINE_MILES", 930.0)
