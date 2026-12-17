@@ -59,3 +59,13 @@ Each entry: the decision, the options weighed, and why. Newest last.
 
 ## D16. Nominatim must not be limited to the US
 - Live check: with `countrycodes=us`, "Toronto, Canada" returned a street in Bismarck, North Dakota. The geocoder will search without that filter and reject results outside the US, so the error is honest.
+
+## D17. Census places named "Town of ..."
+- The Census calls Pecos, TX "Town of Pecos city". The fuel list says "Pecos", so 5 stops fell back to the much larger county subdivision (24 miles of uncertainty). A leading "Town of", "City of", "Village of" or "Borough of" is now ignored when matching, and in the local geocoding table. Those 5 stops moved into the town (3.2 miles of uncertainty); nothing else changed.
+
+## D18. Stops too vaguely placed are not used for planning
+- A stop counts only if its location uncertainty is at most 15 miles (setting `MAX_STOP_UNCERTAINTY_MILES`). This leaves out the 13 stops placed only at a state centre and 1 more (Jacksonville, FL, 15.4 miles, a very large city). Planning with a stop that may be 20+ miles away would promise fuel where there may be none.
+- Options weighed: no limit (uses state-centre guesses), 5 miles (drops many big-city stops that are fine on an interstate).
+
+## D19. Data loaded once at start-up
+- The stop file, the place table and the US outline are read when Django starts (`apps.py`), not on the first request. In a fresh process, reading the place table on the first lookup took about 125 ms; after start-up, geocoding a "City, ST" takes under 1 ms.

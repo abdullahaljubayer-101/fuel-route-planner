@@ -193,7 +193,7 @@ One command each: `make setup`, `make run`, `make test` (and `docker compose up`
 ## 8. Risks
 
 1. My build workspace cannot reach the outside services (Valhalla, OSRM, Nominatim, Census, USGS, Overpass are all blocked here). Unit tests are offline anyway, but the data build and live timings need the internet. Plan: a GitHub Actions job on a temporary branch runs the data downloads and the live trips, and pushes the results back to that branch; I fetch them and then delete the branch. Nothing from it reaches `main` except files I commit myself.
-2. Free public servers can be slow or down on the day. Mitigation: OSRM backup, timeouts, caching, and the Postman collection has saved example responses.
+2. Free public servers can be slow or down on the day. Mitigation: timeouts, caching, a clear 502/504 error, and the Postman collection has saved example responses.
 3. Valhalla truck routes for 2,800 miles may take a few seconds cold. Warm requests come from the cache. If the cold time is poor, I will report it honestly and compare with OSRM in step 3.
 4. Exit matching depends on OSM tags. Unmatched rows fall back to town level, and the README reports how many.
 5. Time: about 21.5 hours to the 18 Dec 18:00 Dhaka target. Rough budget: step 2 about 4 h, step 3 about 3 h, step 4 about 3 h, step 5 about 3 h, step 6 about 4 h, step 7 about 1.5 h. The step 4 stop waits for your OK, so a quick reply there keeps it on track.
