@@ -107,3 +107,9 @@ VALHALLA_URL = env_str("VALHALLA_URL", "https://valhalla1.openstreetmap.de")
 OSRM_URL = env_str("OSRM_URL", "https://router.project-osrm.org")
 # Above this straight-line distance the Valhalla public server refuses a route, so OSRM is used.
 VALHALLA_MAX_STRAIGHT_LINE_MILES = env_float("VALHALLA_MAX_STRAIGHT_LINE_MILES", 925.0)
+
+# The vehicle and the planning rules (see the README's assumptions).
+VEHICLE_RANGE_MILES = env_float("VEHICLE_RANGE_MILES", 500.0)
+VEHICLE_MPG = env_float("VEHICLE_MPG", 10.0)
+# Stops whose location is less certain than this are not used (state-centre guesses).
+MAX_STOP_UNCERTAINTY_MILES = env_float("MAX_STOP_UNCERTAINTY_MILES", 15.0)
