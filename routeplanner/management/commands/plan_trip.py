@@ -9,7 +9,13 @@ from django.core.management.base import BaseCommand, CommandError
 from routeplanner.services import outbound
 from routeplanner.services.geocoding import LocationError
 from routeplanner.services.outbound import UpstreamError
-from routeplanner.services.planner import FuelGapError, PlanOptions, SamePlaceError, plan_trip
+from routeplanner.services.planner import (
+    DEFAULT_STOP_COST_USD,
+    FuelGapError,
+    PlanOptions,
+    SamePlaceError,
+    plan_trip,
+)
 from routeplanner.services.routing import NoRouteError
 
 
@@ -23,6 +29,7 @@ class Command(BaseCommand):
         parser.add_argument("--end-fuel-fraction", type=float, default=0.0)
         parser.add_argument("--max-offroute-miles", type=float, default=2.0)
         parser.add_argument("--count-detour", action="store_true")
+        parser.add_argument("--stop-cost-usd", type=float, default=DEFAULT_STOP_COST_USD)
         parser.add_argument("--json", action="store_true", help="Print one JSON object.")
 
     def handle(self, *args: Any, **opts: Any) -> None:  # noqa: ANN401 (Django signature)
@@ -31,6 +38,7 @@ class Command(BaseCommand):
             end_fuel_fraction=opts["end_fuel_fraction"],
             max_offroute_miles=opts["max_offroute_miles"],
             count_detour=opts["count_detour"],
+            stop_cost_usd=opts["stop_cost_usd"],
         )
         with outbound.tracking() as meta:
             try:

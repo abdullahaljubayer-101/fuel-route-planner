@@ -89,6 +89,18 @@ def test_empty_start_and_full_finish_change_what_is_bought(trip) -> None:  # typ
     assert result.gallons_purchased == pytest.approx(55, abs=0.01)
 
 
+def test_stop_cost_avoids_stopping_for_a_cent(trip) -> None:  # type: ignore[no-untyped-def]
+    # Nearly empty start, 450 miles, two stops a cent apart (see the fuel_plan test).
+    finish = trip(450, [(0, 3.00, 0.5), (200, 2.99, 0.5)])
+    cheapest = run(finish, start_fuel_fraction=0.0, stop_cost_usd=0.0)
+    assert len(cheapest.fuel_stops) == 2
+    assert cheapest.fuel_cost_usd == pytest.approx(134.75)
+    one_stop = run(finish, start_fuel_fraction=0.0, stop_cost_usd=10.0)
+    assert [s.gallons for s in one_stop.fuel_stops] == pytest.approx([45], abs=0.01)
+    assert one_stop.fuel_cost_usd == pytest.approx(135.0)  # fuel only; the stop cost is not money
+    assert one_stop.assumptions["stop_cost_usd"] == 10.0
+
+
 def test_start_fuel_too_low_is_explained(trip) -> None:  # type: ignore[no-untyped-def]
     finish = trip(600, [(100, 3.0, 0.5)])
     with pytest.raises(FuelGapError) as err:

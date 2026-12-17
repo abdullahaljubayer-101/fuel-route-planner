@@ -69,3 +69,12 @@ Each entry: the decision, the options weighed, and why. Newest last.
 
 ## D19. Data loaded once at start-up
 - The stop file, the place table and the US outline are read when Django starts (`apps.py`), not on the first request. In a fresh process, reading the place table on the first lookup took about 125 ms; after start-up, geocoding a "City, ST" takes under 1 ms.
+
+## D20. A time cost per fuel stop, $10 by default
+- The strictly cheapest plan sometimes stops to buy a quarter of a gallon to save a cent (Los Angeles to New York: 15 stops). A trucking company would not drive like that.
+- Each stop now carries a cost, `stop_cost_usd` (default $10), standing for the driver's time. The planner minimises fuel money plus stop costs, with the exact algorithm (D6); brute-force tests cover it. The stop cost is not money spent: it is not added to `fuel_cost_usd`, and the response says so. `stop_cost_usd=0` gives the strictly cheapest plan.
+- Effect on Los Angeles to New York (same route): 15 stops and $700.27 of fuel at $0; 6 stops and $709.00 at $10. Planning time about 45 ms.
+- Options weighed: $0 default (strictly cheapest, but looks unrealistic), a minimum purchase size (not provably optimal), a maximum number of stops (harder for the user to choose). The candidate chose $10.
+
+## D21. The empty-tank example starts at 5%
+- With exactly 0 fuel the truck cannot reach any stop unless one is at the start, so the request fails with a clear error. The Postman example called "nearly empty" starts with 5% (25 miles).

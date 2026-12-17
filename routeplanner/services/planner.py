@@ -23,6 +23,7 @@ from routeplanner.services.routing import Route, get_route
 from routeplanner.services.stops import get_catalog
 
 SAME_PLACE_MILES = 0.1
+DEFAULT_STOP_COST_USD = 10.0
 
 
 class SamePlaceError(Exception):
@@ -79,6 +80,10 @@ class PlanOptions:
     end_fuel_fraction: float = 0.0
     max_offroute_miles: float = 2.0
     count_detour: bool = False
+    # The time cost of one fuel stop, in dollars. It steers the plan away from stopping for a
+    # few cents of saving; it is not fuel money and is not added to fuel_cost_usd. 0 gives the
+    # strictly cheapest plan.
+    stop_cost_usd: float = DEFAULT_STOP_COST_USD
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,15 +145,19 @@ def plan_trip(start_text: str, finish_text: str, options: PlanOptions) -> TripPl
             )
             for rs in nearby
         ]
-        solver = plan_with_detours if options.count_detour else plan_greedy
+        args = (
+            stations,
+            route.distance_miles,
+            tank,
+            options.start_fuel_fraction * tank,
+            options.end_fuel_fraction * tank,
+        )
         try:
-            plan = solver(
-                stations,
-                route.distance_miles,
-                tank,
-                options.start_fuel_fraction * tank,
-                options.end_fuel_fraction * tank,
-            )
+            if options.count_detour or options.stop_cost_usd > 0:
+                # Plan costs are in price x miles; a dollar is mpg of those units.
+                plan = plan_with_detours(*args, stop_cost=options.stop_cost_usd * mpg)
+            else:
+                plan = plan_greedy(*args)
         except NoFeasiblePlan as gap:
             near = _point_at_mile(points, route.distance_miles, gap.gap_start_mile)
             raise FuelGapError(
@@ -181,6 +190,11 @@ def plan_trip(start_text: str, finish_text: str, options: PlanOptions) -> TripPl
             "end_fuel_gallons": round(options.end_fuel_fraction * tank / mpg, 3),
             "max_offroute_miles": options.max_offroute_miles,
             "count_detour": options.count_detour,
+            "stop_cost_usd": options.stop_cost_usd,
+            "stop_cost_note": (
+                "The time cost of each fuel stop, used only to choose stops. It is not part of "
+                "fuel_cost_usd. stop_cost_usd=0 gives the strictly cheapest fuel plan."
+            ),
             "max_stop_uncertainty_miles": settings.MAX_STOP_UNCERTAINTY_MILES,
             "prices": "From the provided CSV; one price per station (median of duplicates).",
         },
