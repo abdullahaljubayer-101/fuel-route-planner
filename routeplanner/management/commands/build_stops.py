@@ -1,0 +1,46 @@
+"""Rebuild data/stops.csv: clean the fuel list and place every stop on the map, offline."""
+
+from argparse import ArgumentParser
+from pathlib import Path
+from typing import Any
+
+from django.conf import settings
+from django.core.management.base import BaseCommand
+
+from routeplanner.stopdata import sources
+from routeplanner.stopdata.build import build, write_report, write_stops
+
+
+class Command(BaseCommand):
+    help = __doc__
+
+    def add_arguments(self, parser: ArgumentParser) -> None:
+        data_dir = Path(settings.BASE_DIR) / "data"
+        parser.add_argument(
+            "--fuel-csv", type=Path, default=data_dir / "fuel-prices-for-be-assessment.csv"
+        )
+        parser.add_argument("--raw-dir", type=Path, default=data_dir / "raw")
+        parser.add_argument("--out", type=Path, default=settings.STOPS_FILE)
+        parser.add_argument("--report", type=Path, default=data_dir / "stops_report.json")
+        parser.add_argument(
+            "--duplicate-rule",
+            choices=["median", "mean", "min", "max", "first", "last"],
+            default="median",
+            help="Which price to keep when an OPIS ID has several rows (default: median).",
+        )
+        parser.add_argument(
+            "--skip-download", action="store_true", help="Use the files already in --raw-dir."
+        )
+        parser.add_argument("--force-download", action="store_true")
+
+    def handle(self, *args: Any, **options: Any) -> None:  # noqa: ANN401 (Django signature)
+        raw_dir: Path = options["raw_dir"]
+        if not options["skip_download"]:
+            sources.download_all(raw_dir, settings.HTTP_USER_AGENT, force=options["force_download"])
+        stops, report = build(options["fuel_csv"], raw_dir, options["duplicate_rule"])
+        write_stops(stops, options["out"])
+        write_report(report, stops, options["report"])
+        counts = ", ".join(f"{k}: {v}" for k, v in report.precision.most_common())
+        self.stdout.write(
+            self.style.SUCCESS(f"Wrote {len(stops)} stops to {options['out']} ({counts}).")
+        )
