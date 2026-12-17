@@ -8,6 +8,8 @@ import numpy.typing as npt
 EARTH_RADIUS_MILES = 3958.7613
 
 FloatArray = npt.NDArray[np.float64]
+BoolArray = npt.NDArray[np.bool_]
+IntArray = npt.NDArray[np.int64]
 
 
 def haversine_miles(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -31,3 +33,85 @@ def miles_to_chord(miles: float) -> float:
 
 def chord_to_miles(chord: FloatArray) -> FloatArray:
     return 2.0 * EARTH_RADIUS_MILES * np.arcsin(np.clip(chord / 2.0, 0.0, 1.0))
+
+
+def decode_polyline(encoded: str, precision: int = 6) -> FloatArray:
+    """Decode a Google-style encoded polyline into an (n, 2) array of (lat, lon).
+
+    Vectorised with NumPy: a coast-to-coast route (tens of thousands of points) decodes in a
+    few milliseconds, where a pure-Python loop takes tens.
+    """
+    if not encoded:
+        return np.empty((0, 2), dtype=np.float64)
+    chunks = np.frombuffer(encoded.encode("ascii"), dtype=np.uint8).astype(np.int64) - 63
+    is_last = (chunks & 0x20) == 0
+    if not is_last[-1]:
+        raise ValueError("Truncated polyline")
+    value_id = np.concatenate(([0], np.cumsum(is_last)[:-1]))
+    starts = np.flatnonzero(np.concatenate(([True], is_last[:-1])))
+    position = np.arange(chunks.size) - starts[value_id]
+    values = np.add.reduceat((chunks & 0x1F) << (5 * position), starts)
+    deltas = np.where(values & 1, ~(values >> 1), values >> 1)
+    if deltas.size % 2:
+        raise ValueError("Polyline has an odd number of values")
+    return np.cumsum(deltas.reshape(-1, 2), axis=0) / 10.0**precision
+
+
+def segment_miles(points: FloatArray) -> FloatArray:
+    """Great-circle length of each segment of an (n, 2) lat/lon path, shape (n - 1,)."""
+    lat, lon = np.radians(points[:, 0]), np.radians(points[:, 1])
+    dlat, dlon = np.diff(lat), np.diff(lon)
+    a = np.sin(dlat / 2) ** 2 + np.cos(lat[:-1]) * np.cos(lat[1:]) * np.sin(dlon / 2) ** 2
+    result: FloatArray = 2 * EARTH_RADIUS_MILES * np.arcsin(np.sqrt(np.clip(a, 0.0, 1.0)))
+    return result
+
+
+def densify(points: FloatArray, max_step_miles: float) -> FloatArray:
+    """Add points along long segments so no step is longer than max_step_miles."""
+    if len(points) < 2:
+        return points
+    steps = np.maximum(1, np.ceil(segment_miles(points) / max_step_miles).astype(np.int64))
+    if int(steps.max()) == 1:
+        return points
+    starts = np.repeat(points[:-1], steps, axis=0)
+    ends = np.repeat(points[1:], steps, axis=0)
+    offsets = np.arange(int(steps.sum())) - np.repeat(np.cumsum(steps) - steps, steps)
+    fraction = (offsets / np.repeat(steps, steps))[:, None]
+    # Linear in lat/lon: steps are at most a few miles, where this is accurate to metres.
+    return np.vstack((starts + (ends - starts) * fraction, points[-1:]))
+
+
+def simplify(points: FloatArray, tolerance_miles: float) -> FloatArray:
+    """Douglas-Peucker simplification (iterative), used to keep the response small."""
+    n = len(points)
+    if n < 3:
+        return points
+    # Work in a local flat projection (miles), good enough for choosing which points to keep.
+    lat0 = np.radians(points[:, 0].mean())
+    xy = (
+        np.column_stack((np.radians(points[:, 1]) * np.cos(lat0), np.radians(points[:, 0])))
+        * EARTH_RADIUS_MILES
+    )
+    keep = np.zeros(n, dtype=bool)
+    keep[[0, -1]] = True
+    stack = [(0, n - 1)]
+    while stack:
+        first, last = stack.pop()
+        if last - first < 2:
+            continue
+        a, b = xy[first], xy[last]
+        seg = b - a
+        length2 = float(seg @ seg)
+        inner = xy[first + 1 : last]
+        if length2 == 0.0:
+            dist = np.hypot(*(inner - a).T)
+        else:
+            t = np.clip(((inner - a) @ seg) / length2, 0.0, 1.0)
+            dist = np.hypot(*(inner - (a + t[:, None] * seg)).T)
+        worst = int(np.argmax(dist))
+        if dist[worst] > tolerance_miles:
+            index = first + 1 + worst
+            keep[index] = True
+            stack += [(first, index), (index, last)]
+    result: FloatArray = points[keep]
+    return result
