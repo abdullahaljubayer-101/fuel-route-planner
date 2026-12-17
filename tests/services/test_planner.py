@@ -5,9 +5,12 @@ Dakota). Along a meridian, distance is proportional to latitude, so a stop's rou
 easy to place by hand and the expected plan can be worked out on paper.
 """
 
+import io
+import json
 from pathlib import Path
 
 import pytest
+from django.core.management import CommandError, call_command
 
 from routeplanner.services import outbound, planner
 from routeplanner.services.geo import haversine_miles
@@ -157,3 +160,21 @@ def test_every_stage_is_timed(trip) -> None:  # type: ignore[no-untyped-def]
         "stops_near_route_ms",
         "fuel_plan_ms",
     }
+
+
+def test_plan_trip_command_prints_text_and_json(trip) -> None:  # type: ignore[no-untyped-def]
+    finish = trip(1000, [(300, 4.0, 0.5), (450, 3.0, 0.5), (700, 5.0, 0.5)])
+    out = io.StringIO()
+    call_command("plan_trip", f"{START_LAT},{LON}", finish, stdout=out)
+    assert "Fuel used 100.0 gal, bought 50.0 gal" in out.getvalue()
+    out = io.StringIO()
+    call_command("plan_trip", f"{START_LAT},{LON}", finish, "--json", stdout=out)
+    data = json.loads(out.getvalue())
+    assert [s["opis_id"] for s in data["fuel_stops"]] == [2, 3]
+    assert data["provider"] == "valhalla/truck"
+
+
+def test_plan_trip_command_reports_errors(trip) -> None:  # type: ignore[no-untyped-def]
+    finish = trip(1200, [(300, 3.0, 0.5)])
+    with pytest.raises(CommandError, match="mile 300"):
+        call_command("plan_trip", f"{START_LAT},{LON}", finish)
