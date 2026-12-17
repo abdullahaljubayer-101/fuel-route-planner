@@ -52,7 +52,8 @@ def test_local_lookup_city_state(text: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "text", ["St. Louis, MO", "Saint Louis, MO", "Ft. Worth, TX", "Mc Kees Rocks, PA"]
+    "text",
+    ["St. Louis, MO", "Saint Louis, MO", "Ft. Worth, TX", "Mc Kees Rocks, PA", "Pecos, TX"],
 )
 def test_local_lookup_spelling_variants(text: str) -> None:
     assert local_lookup(text) is not None

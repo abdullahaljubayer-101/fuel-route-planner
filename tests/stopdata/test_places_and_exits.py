@@ -8,6 +8,7 @@ from routeplanner.stopdata import sources
 from routeplanner.stopdata.addresses import parse_exit_address
 from routeplanner.stopdata.exits import ExitIndex, _exit_refs, match_exit, read_overpass_junctions
 from routeplanner.stopdata.places import (
+    Place,
     PlaceIndex,
     read_gazetteer,
     read_gnis_populated_places,
@@ -49,6 +50,18 @@ def test_lookup_prefers_better_tiers(places: PlaceIndex) -> None:
     assert [p.tier for p in places.lookup("LOST HILLS", "CA")] == ["gnis"]
     assert len(places.lookup("Midway", "GA")) == 2
     assert places.lookup("Big Cabin", "TX") == []
+
+
+def test_a_leading_title_is_not_part_of_the_name() -> None:
+    # The Census calls Pecos, TX "Town of Pecos city"; the fuel list says "Pecos". The place
+    # must win over the larger county subdivision called "Pecos CCD".
+    index = PlaceIndex(
+        [
+            Place("Town of Pecos city", "TX", 31.39, -103.52, "place", 3.2),
+            Place("Pecos CCD", "TX", 31.47, -103.70, "cousub", 24.2),
+        ]
+    )
+    assert [p.tier for p in index.lookup("Pecos", "TX")] == ["place"]
 
 
 def test_nearest_state(places: PlaceIndex) -> None:

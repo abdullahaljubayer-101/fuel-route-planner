@@ -14,7 +14,7 @@ from typing import Literal
 import numpy as np
 from scipy.spatial import cKDTree
 
-from routeplanner.naming import name_keys, normalise
+from routeplanner.naming import name_keys, normalise, without_leading_title
 from routeplanner.services.geo import unit_vectors
 from routeplanner.us_states import STATE_BY_NAME, US_STATES
 
@@ -104,7 +104,8 @@ class PlaceIndex:
         for place in places:
             all_places.append(place)
             main, aliases = name_keys(place.name)
-            self._exact[(place.tier, place.state, main)].append(place)
+            for key in {main, without_leading_title(main)}:  # "Town of Pecos" is "Pecos"
+                self._exact[(place.tier, place.state, key)].append(place)
             for alias in aliases:
                 self._alias[(place.tier, place.state, alias)].append(place)
         self._all = all_places

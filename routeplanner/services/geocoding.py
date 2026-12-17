@@ -15,7 +15,7 @@ from typing import Literal
 from django.conf import settings
 from django.core.cache import cache as django_cache
 
-from routeplanner.naming import normalise
+from routeplanner.naming import normalise, without_leading_title
 from routeplanner.services import outbound
 from routeplanner.services.usa import in_usa
 from routeplanner.us_states import STATE_BY_NAME, US_STATES
@@ -66,13 +66,16 @@ def parse_coordinates(text: str) -> tuple[float, float] | None:
 @cache
 def _local_places() -> dict[tuple[str, str], tuple[str, float, float]]:
     table = {}
+    titled = []
     with settings.PLACES_FILE.open(newline="", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
-            table[(normalise(row["name"]), row["state"])] = (
-                f"{row['name']}, {row['state']}",
-                float(row["lat"]),
-                float(row["lon"]),
-            )
+            key = normalise(row["name"])
+            value = (f"{row['name']}, {row['state']}", float(row["lat"]), float(row["lon"]))
+            table[(key, row["state"])] = value
+            if (short := without_leading_title(key)) != key:
+                titled.append(((short, row["state"]), value))
+    for key_state, value in titled:  # "Town of Pecos" also answers "Pecos", unless taken
+        table.setdefault(key_state, value)
     return table
 
 

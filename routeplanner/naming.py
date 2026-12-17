@@ -49,6 +49,14 @@ def normalise(name: str) -> str:
     return " ".join(joined)
 
 
+_LEADING_TITLE_RE = re.compile(r"^(?:TOWN|CITY|VILLAGE|BOROUGH) OF ")
+
+
+def without_leading_title(key: str) -> str:
+    """'TOWN OF PECOS' -> 'PECOS'. A few Census places carry the title in their name."""
+    return _LEADING_TITLE_RE.sub("", key)
+
+
 def name_keys(official_name: str) -> tuple[str, set[str]]:
     """The main lookup key for an official name, plus weaker alias keys.
 

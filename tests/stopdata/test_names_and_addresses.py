@@ -1,6 +1,11 @@
 import pytest
 
-from routeplanner.naming import name_keys, normalise, strip_census_suffix
+from routeplanner.naming import (
+    name_keys,
+    normalise,
+    strip_census_suffix,
+    without_leading_title,
+)
 from routeplanner.stopdata.addresses import Road, parse_exit_address
 
 
@@ -41,6 +46,11 @@ def test_name_keys_give_hyphen_parts_as_aliases() -> None:
     main, aliases = name_keys("Nashville-Davidson metropolitan government (balance)")
     assert main == "NASHVILLE DAVIDSON"
     assert aliases == {"NASHVILLE", "DAVIDSON"}
+
+
+def test_without_leading_title() -> None:
+    assert without_leading_title(normalise("Town of Pecos")) == "PECOS"
+    assert without_leading_title("TOWNSEND") == "TOWNSEND"
 
 
 @pytest.mark.parametrize(
