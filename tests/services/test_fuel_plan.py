@@ -36,7 +36,12 @@ def legs(stations: list[Station], route: float, detours: bool) -> list[float]:
 
 
 def brute_force(
-    stations: list[Station], route: float, start: float, end: float, detours: bool
+    stations: list[Station],
+    route: float,
+    start: float,
+    end: float,
+    detours: bool,
+    stop_cost: float = 0.0,
 ) -> float:
     best = math.inf
     for k in range(len(stations) + 1):
@@ -59,7 +64,9 @@ def brute_force(
             b_ub.append(start - cum[-1] - end)
             res = linprog([s.price for s in sub], A_ub=a_ub, b_ub=b_ub, bounds=(0, None))
             if res.status == 0:
-                best = min(best, res.fun)
+                # A chosen stop may buy nothing here; the smaller set is tried too, so the
+                # minimum still charges stop_cost only for stops that buy.
+                best = min(best, res.fun + stop_cost * k)
     return best
 
 
@@ -116,6 +123,39 @@ def test_matches_brute_force(seed: int, detours: bool) -> None:
     cost = simulate(plan, stations, route, start, end, detours)
     assert cost == pytest.approx(expected, rel=1e-7, abs=1e-6)
     assert plan.cost_per_mpg == pytest.approx(cost, rel=1e-9, abs=1e-9)
+
+
+@pytest.mark.parametrize("seed", range(60))
+@pytest.mark.parametrize("detours", [False, True])
+def test_stop_cost_matches_brute_force(seed: int, detours: bool) -> None:
+    rng = random.Random(50_000 + seed)
+    stations, route, start, end = random_case(rng)
+    if not detours:
+        stations = [Station(s.mile, s.price) for s in stations]
+    stop_cost = rng.choice([1.0, 50.0, 300.0, 2000.0])
+    expected = brute_force(stations, route, start, end, detours, stop_cost)
+    if math.isinf(expected):
+        with pytest.raises(NoFeasiblePlan):
+            plan_with_detours(stations, route, R, start, end, stop_cost)
+        return
+    plan = plan_with_detours(stations, route, R, start, end, stop_cost)
+    cost = simulate(plan, stations, route, start, end, detours)
+    assert cost + stop_cost * len(plan.purchases) == pytest.approx(expected, rel=1e-7, abs=1e-6)
+
+
+def test_stop_cost_trades_fuel_price_for_fewer_stops() -> None:
+    # Empty tank, a 450-mile trip, two stops a cent apart. Without a stop cost the plan buys
+    # 200 miles at the first and 250 at the cheaper second ($1,347.50 per mpg); a stop cost of
+    # 100 makes one stop ($1,350 + 100) beat two ($1,347.50 + 200).
+    stations = [Station(0, 3.00), Station(200, 2.99)]
+    assert len(plan_with_detours(stations, 450, R, 0).purchases) == 2
+    one = plan_with_detours(stations, 450, R, 0, stop_cost=100)
+    assert [(p.station, p.fuel_miles) for p in one.purchases] == [(0, 450)]
+
+
+def test_negative_stop_cost_is_refused() -> None:
+    with pytest.raises(ValueError, match="stop_cost"):
+        plan_with_detours([], 100, R, R, stop_cost=-1)
 
 
 @pytest.mark.parametrize("seed", range(300))

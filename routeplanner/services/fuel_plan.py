@@ -148,11 +148,20 @@ def plan_with_detours(
     range_miles: float,
     start_fuel_miles: float,
     end_fuel_miles: float = 0.0,
+    stop_cost: float = 0.0,
 ) -> Plan:
-    """Cheapest plan when reaching a stop costs 2 x its off-route miles. Exact (see module doc)."""
+    """Cheapest plan when reaching a stop costs 2 x its off-route miles. Exact (see module doc).
+
+    `stop_cost` is a fixed cost for every stop where fuel is bought, in the same units as
+    price x fuel miles. It still fits the structure above: a cheapest plan with a stop cost is a
+    cheapest plan for its own number of stops, and Khuller et al. show that such plans have the
+    same "fill up or buy just enough" shape, so the same search finds it.
+    """
     _check_inputs(stations, route_miles, range_miles, start_fuel_miles, end_fuel_miles)
     if any(s.off_route_miles < 0 for s in stations):
         raise ValueError("off_route_miles must not be negative")
+    if stop_cost < 0:
+        raise ValueError("stop_cost must not be negative")
     n, cap = len(stations), range_miles
     pos = [start_fuel_miles - cap, *(s.mile for s in stations), route_miles + end_fuel_miles]
     price = [0.0, *(s.price for s in stations), -math.inf]
@@ -175,7 +184,9 @@ def plan_with_detours(
     for u in range(n, -1, -1):
         last = bisect.bisect_right(pos, pos[u] + cap + EPSILON) - 1
         ahead = [v for v in range(u + 1, last + 1) if dist(u, v) <= cap + EPSILON]
-        options = _Options.build(u, ahead, price, cap, cost_full, cost_empty, dist)
+        options = _Options.build(
+            u, ahead, price, cap, cost_full, cost_empty, dist, stop_cost if u else 0.0
+        )
         c, v, buy = options.best(0.0)
         cost_empty[u], choice_empty[u] = c, ((v, buy) if v >= 0 else None)
         if u == 0:
@@ -218,6 +229,7 @@ class _Options:
 
     cap: float
     price: float
+    stop_cost: float  # charged when fuel is bought here
     fill_cost: float  # best cost after filling up here (option A), inf if none
     fill_to: int
     neg_dist: list[float]  # option B targets, by distance descending (negated for bisect)
@@ -234,6 +246,7 @@ class _Options:
         cost_full: list[dict[int, float]],
         cost_empty: list[float],
         dist: Callable[[int, int], float],
+        stop_cost: float,
     ) -> "_Options":
         # Option A: fill up at u, then drive to a stop that is not cheaper than u.
         fill_cost, fill_to = math.inf, -1
@@ -255,6 +268,7 @@ class _Options:
         return cls(
             cap=cap,
             price=price[u],
+            stop_cost=stop_cost,
             fill_cost=fill_cost,
             fill_to=fill_to,
             neg_dist=[-d for d, _ in targets],
@@ -272,4 +286,7 @@ class _Options:
         if k >= 0:
             value, v = self.suffix_best[k]
             options.append((value - arrival * self.price, v, self.dist_to[v] - arrival))
-        return min(options, default=(math.inf, -1, 0.0))
+        return min(
+            ((c + (self.stop_cost if buy > EPSILON else 0.0), v, buy) for c, v, buy in options),
+            default=(math.inf, -1, 0.0),
+        )
