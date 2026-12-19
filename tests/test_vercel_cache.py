@@ -1,6 +1,8 @@
 """The Runtime Cache backend, run against the vercel-cache package's in-memory stand-in (what
 the package uses when it is not on Vercel)."""
 
+import uuid
+
 import pytest
 from django.core.cache.backends.base import DEFAULT_TIMEOUT
 
@@ -32,7 +34,8 @@ class FakeRuntimeCache:
 def backend(monkeypatch: pytest.MonkeyPatch) -> tuple[VercelRuntimeCache, FakeRuntimeCache]:
     fake = FakeRuntimeCache()
     monkeypatch.setattr("config.vercel_cache.get_cache", lambda namespace: fake)
-    return VercelRuntimeCache("fuel-route-api", {"TIMEOUT": 60}), fake
+    # A new name per test: Django's in-memory caches with the same name share their contents.
+    return VercelRuntimeCache(f"test-{uuid.uuid4()}", {"TIMEOUT": 60}), fake
 
 
 def test_set_get_delete(backend: tuple[VercelRuntimeCache, FakeRuntimeCache]) -> None:
@@ -60,6 +63,21 @@ def test_add_and_special_timeouts(backend: tuple[VercelRuntimeCache, FakeRuntime
     assert DEFAULT_TIMEOUT is not None
 
 
+def test_a_local_copy_covers_a_slow_shared_cache(
+    backend: tuple[VercelRuntimeCache, FakeRuntimeCache],
+) -> None:
+    cache, fake = backend
+    cache.set("route", {"miles": 1})
+    fake.data.clear()  # the shared cache has not caught up yet
+    assert cache.get("route") == {"miles": 1}
+
+    # Written by another server copy: read once from the shared cache, then kept locally.
+    fake.data[cache.make_and_validate_key("other")] = 2
+    assert cache.get("other") == 2
+    fake.data.clear()
+    assert cache.get("other") == 2
+
+
 def test_clear_expires_the_tag(backend: tuple[VercelRuntimeCache, FakeRuntimeCache]) -> None:
     cache, fake = backend
     cache.set("a", 1)
@@ -69,6 +87,6 @@ def test_clear_expires_the_tag(backend: tuple[VercelRuntimeCache, FakeRuntimeCac
 
 
 def test_real_package_falls_back_to_memory_off_vercel(capsys: pytest.CaptureFixture[str]) -> None:
-    cache = VercelRuntimeCache("fuel-route-api-test", {})
+    cache = VercelRuntimeCache(f"test-{uuid.uuid4()}", {})
     cache.set("k", {"v": 1})
     assert cache.get("k") == {"v": 1}

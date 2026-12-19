@@ -121,3 +121,7 @@ Each entry: the decision, the options weighed, and why. Newest last.
 - Python 3.14 on Vercel: Vercel's documentation lists 3.12, 3.13 and 3.14. `.python-version` says 3.14 so Vercel uses it; CI tests 3.12, 3.14 and 3.15.
 - Static files are served under `/api/static/`, because only `/api/` reaches Django.
 - Limits, said plainly in the README: the Nominatim 1-per-second limit is kept per server copy, not across copies; a cold start adds a few hundred ms to the first request.
+
+## D30. A small in-memory copy in front of the shared cache
+- Found in the first live check: right after Los Angeles to New York was planned, a request on the same server copy one second later missed the Runtime Cache and fetched the route again (the shared cache is eventually consistent).
+- Each server copy now keeps its last 100 cache entries in memory and reads them first. Same-copy repeats can no longer miss, and warm requests skip a network round trip to the cache. Another copy can still miss in the first second or so; that costs one extra routing call, never a wrong answer.

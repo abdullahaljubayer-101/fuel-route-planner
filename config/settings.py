@@ -89,7 +89,8 @@ USE_TZ = True
 
 # Under /api/, because on Vercel only /api/ reaches Django (the React app has the rest).
 STATIC_URL = "api/static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+# Docker runs collectstatic into this folder; on Vercel the files are served from the app.
+STATIC_ROOT = None if ON_VERCEL else BASE_DIR / "staticfiles"
 # Serve the app's few static files (Leaflet) straight from the app folder, so no
 # collectstatic step is needed in any setup.
 WHITENOISE_USE_FINDERS = True
@@ -118,6 +119,8 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": env_str("LOG_LEVEL", "INFO")},
+    # httpx logs every request at INFO; the shared cache alone makes several per trip.
+    "loggers": {name: {"level": "WARNING"} for name in ("httpx", "httpx2", "httpcore")},
 }
 
 # --- Application settings -------------------------------------------------------------------
