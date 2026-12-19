@@ -1,4 +1,4 @@
-.PHONY: setup run test lint typecheck check data requirements frontend-check frontend-dev
+.PHONY: setup run test lint typecheck check data requirements frontend-check frontend-dev docker
 
 setup:  ## Install dependencies and create .env from the example
 	uv sync
@@ -31,3 +31,6 @@ frontend-check:  ## Frontend lint, types and tests
 
 frontend-dev:  ## Frontend dev server on http://localhost:5173 (API proxied to port 8000)
 	cd frontend && npm run dev
+
+docker:  ## Build and run the API in Docker on http://127.0.0.1:8000
+	docker compose up --build

@@ -1,0 +1,9 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Set your own in production; this one is only for trying it out.
+      DJANGO_SECRET_KEY: local-docker-only
+      HTTP_USER_AGENT: fuel-route-api/1.0 (local docker)

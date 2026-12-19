@@ -1,0 +1,10 @@
+.git
+.venv
+.cache
+frontend
+tests
+docs
+postman
+data/raw
+**/__pycache__
+.env
