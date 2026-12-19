@@ -74,7 +74,30 @@ Each entry: the decision, the options weighed, and why. Newest last.
 - The strictly cheapest plan sometimes stops to buy a quarter of a gallon to save a cent (Los Angeles to New York: 15 stops). A trucking company would not drive like that.
 - Each stop now carries a cost, `stop_cost_usd` (default $10), standing for the driver's time. The planner minimises fuel money plus stop costs, with the exact algorithm (D6); brute-force tests cover it. The stop cost is not money spent: it is not added to `fuel_cost_usd`, and the response says so. `stop_cost_usd=0` gives the strictly cheapest plan.
 - Effect on Los Angeles to New York (same route): 15 stops and $700.27 of fuel at $0; 6 stops and $709.00 at $10. Planning time about 45 ms.
-- Options weighed: $0 default (strictly cheapest, but looks unrealistic), a minimum purchase size (not provably optimal), a maximum number of stops (harder for the user to choose). The candidate chose $10.
+- Options weighed: $0 default (strictly cheapest, but looks unrealistic), a minimum purchase size (not provably optimal), a maximum number of stops (harder for the user to choose). Chosen: $10.
 
 ## D21. The empty-tank example starts at 5%
 - With exactly 0 fuel the truck cannot reach any stop unless one is at the start, so the request fails with a clear error. The Postman example called "nearly empty" starts with 5% (25 miles).
+
+## D22. Strict input, JSON only
+- Unknown fields are rejected with a 400 that names them, in the body and in the query string. Otherwise a typo like `start_fuel` would be ignored and the user would get a plan for the default options without knowing.
+- POST takes JSON only (415 for anything else). Coordinates may be sent as `{"lat": .., "lon": ..}` or as `"lat,lon"` text; both skip geocoding.
+- Option ranges: fuel fractions 0 to 1, `max_offroute_miles` 0 to 10 (further than 10 miles is not "on the route"), `stop_cost_usd` 0 to 1,000.
+
+## D23. One error shape and fixed status codes
+- Every error is `{"error": {"code", "message", "details"}}`. 400 bad input, 404, 405, 415, 422 when the trip cannot be planned (place not found, outside the USA, same place, no road route, no fuel plan), 502 when an outside service fails, 504 when it times out, 500 for anything unexpected (logged, no internals shown).
+- 422 rather than 400 for planning failures: the request is well formed, the trip itself is impossible. The `details` say why (for a fuel gap: the reason, the miles where it starts and ends, and a point near it).
+- Planning errors also carry `meta`, so a 502 still shows which service was called.
+
+## D24. Plans are stored under a fixed id, and the map page reads the stored plan
+- The plan id is a hash of the request (start, finish, options) and the stop data version. The same request gives the same id and the same map link; new stop data gives new ids.
+- Each plan is cached for a day. The map page (`map_url`) draws the stored plan, so opening it makes no routing call.
+- Every request still runs the planner (with the route from cache when it is there), so `meta` always shows the real work done. A warm request is fast anyway (see the README numbers).
+- Options weighed: a random id per request (the cache fills with copies), putting the whole plan in the map link (links of tens of KB), or caching whole responses (faster, but `meta` would only show a cache read).
+
+## D25. Map page: Leaflet served by the app, OpenStreetMap tiles
+- Leaflet 1.9.4 (the latest stable release; 2.0 is still in beta) is copied into the app's static files instead of loaded from a CDN, so the page works without a third-party script host. License kept beside it.
+- Tiles come from tile.openstreetmap.org with the attribution its tile policy asks for. The page is light use (one person opening one plan).
+
+## D26. Time spent on our side is reported apart from outside services
+- `meta.outside_services_ms` is the time spent waiting on the geocoder and router (including the rate limit); `meta.our_side_ms` is the rest. This is the number the brief's "well under 200 ms" target is about. The stage timings are also sent as a `Server-Timing` header, so browser dev tools show them.
