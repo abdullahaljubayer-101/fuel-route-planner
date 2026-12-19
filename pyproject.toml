@@ -14,6 +14,7 @@ dependencies = [
     "gunicorn>=27.0.1",
     "whitenoise>=6.12.0",
     "python-dotenv>=1.2.4",
+    "vercel-cache>=0.9.0",
 ]
 
 [dependency-groups]
@@ -29,6 +30,9 @@ dev = [
 
 [tool.uv]
 package = false
+
+[tool.vercel]
+entrypoint = "config.wsgi:application"
 
 [tool.ruff]
 line-length = 100

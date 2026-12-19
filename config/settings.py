@@ -1,5 +1,7 @@
 """Django settings. Every value that differs between environments comes from the environment."""
 
+import os
+import tempfile
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -10,12 +12,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Values already set in the real environment win over the .env file.
 load_dotenv(BASE_DIR / ".env", override=False)
 
+# The vercel-cache package sends usage telemetry to Vercel unless this is set. The app has no need
+# for it, so it is off (set before the package is imported, which reads it once).
+os.environ.setdefault("VERCEL_TELEMETRY_DISABLED", "1")
+
+# Vercel sets VERCEL=1 in its builds and functions.
+ON_VERCEL = env_bool("VERCEL", default=False)
+
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
 SECRET_KEY = env_str("DJANGO_SECRET_KEY", "dev-only-insecure-key" if DEBUG else "")
 if not SECRET_KEY:
     raise RuntimeError("Set DJANGO_SECRET_KEY (or DJANGO_DEBUG=true for local development).")
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", ["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", [])
+if ON_VERCEL:
+    # Vercel ends HTTPS in front of the function and says so in this header.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
     "django.contrib.staticfiles",
@@ -46,16 +58,28 @@ TEMPLATES = [
 # The API keeps no relational data: stops load from a file, results live in the cache.
 DATABASES: dict[str, dict[str, str]] = {}
 
-# Geocoding, routes and plans are cached on disk, so the cache survives restarts and is shared
-# by every worker process. The same folder holds the rate-limit lock files.
-CACHE_DIR = BASE_DIR / env_str("CACHE_DIR", ".cache")
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
-        "LOCATION": str(CACHE_DIR),
-        "TIMEOUT": 7 * 24 * 3600,
-        "OPTIONS": {"MAX_ENTRIES": 5000},
-    }
+# Geocoding answers and routes are cached. Locally and in Docker: on disk, so the cache survives
+# restarts and is shared by every worker process; the same folder holds the rate-limit lock
+# files. On Vercel, functions share no disk: the cache is Vercel's Runtime Cache, shared by every
+# server copy in the region, and the lock files live in /tmp.
+_DEFAULT_CACHE_DIR = Path(tempfile.gettempdir()) / "fuel-route-api" if ON_VERCEL else ".cache"
+CACHE_DIR = BASE_DIR / env_str("CACHE_DIR", str(_DEFAULT_CACHE_DIR))
+CACHE_TIMEOUT_S = 7 * 24 * 3600
+CACHES: dict[str, dict[str, object]] = {
+    "default": (
+        {
+            "BACKEND": "config.vercel_cache.VercelRuntimeCache",
+            "LOCATION": "fuel-route-api",
+            "TIMEOUT": CACHE_TIMEOUT_S,
+        }
+        if ON_VERCEL
+        else {
+            "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+            "LOCATION": str(CACHE_DIR),
+            "TIMEOUT": CACHE_TIMEOUT_S,
+            "OPTIONS": {"MAX_ENTRIES": 5000},
+        }
+    )
 }
 
 LANGUAGE_CODE = "en-us"
@@ -63,7 +87,8 @@ TIME_ZONE = "UTC"
 USE_I18N = False
 USE_TZ = True
 
-STATIC_URL = "static/"
+# Under /api/, because on Vercel only /api/ reaches Django (the React app has the rest).
+STATIC_URL = "api/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # Serve the app's few static files (Leaflet) straight from the app folder, so no
 # collectstatic step is needed in any setup.
