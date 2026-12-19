@@ -13,8 +13,9 @@ interface Props {
 
 /**
  * A text field with place suggestions from the app's own API (the Census place table), so typing
- * never reaches the public geocoder. Follows the ARIA combobox pattern: arrow keys move through
- * the list, Enter picks, Escape closes.
+ * never reaches the public geocoder. Follows the ARIA combobox pattern: the best match is
+ * highlighted, arrow keys move through the list, Enter picks, Escape closes (and then Enter
+ * submits the text as typed, for an address the list does not know).
  */
 export function PlaceInput({ label, value, onChange, placeholder, debounceMs = 150 }: Props) {
   const id = useId()
@@ -34,7 +35,7 @@ export function PlaceInput({ label, value, onChange, placeholder, debounceMs = 1
       searchPlaces(query, controller.signal)
         .then((found) => {
           setMatches(found)
-          setActive(-1)
+          setActive(found.length > 0 ? 0 : -1) // Enter picks the best match
         })
         .catch(() => setMatches([])) // suggestions are a help, never a blocker
     }, debounceMs)

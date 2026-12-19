@@ -42,7 +42,8 @@ describe('PlaceInput', () => {
     expect(box).toHaveAttribute('aria-expanded', 'true')
     expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain('/api/v1/places/?q=Dal')
 
-    await user.keyboard('{ArrowDown}{ArrowDown}')
+    expect(box).toHaveAttribute('aria-activedescendant', options[0]?.id) // best match first
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}')
     expect(box).toHaveAttribute('aria-activedescendant', options[1]?.id)
     await user.keyboard('{Enter}')
     expect(box).toHaveValue('Dallas, GA')
@@ -59,6 +60,8 @@ describe('PlaceInput', () => {
     await user.type(box, 'Dal')
     await screen.findAllByRole('option')
     await user.keyboard('{Escape}')
+    expect(box).toHaveAttribute('aria-expanded', 'false')
+    await user.keyboard('{ArrowUp}') // closed: arrow up does nothing
     expect(box).toHaveAttribute('aria-expanded', 'false')
 
     await user.type(box, 'l')
