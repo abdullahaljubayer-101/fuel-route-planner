@@ -59,6 +59,24 @@ def test_local_lookup_spelling_variants(text: str) -> None:
     assert local_lookup(text) is not None
 
 
+@pytest.mark.parametrize(
+    ("text", "label"),
+    [
+        ("Nashville, TN", "Nashville-Davidson, TN"),
+        ("Augusta, GA", "Augusta-Richmond County, GA"),
+        ("Honolulu, HI", "Urban Honolulu, HI"),
+        ("Lexington, KY", "Lexington-Fayette, KY"),
+        # A real place of that name wins over an alias of a bigger one.
+        ("Louisville, KY", "Louisville, KY"),
+        ("Augusta, ME", "Augusta, ME"),
+    ],
+)
+def test_local_lookup_consolidated_cities(text: str, label: str) -> None:
+    point = local_lookup(text)
+    assert point is not None
+    assert point.label == label
+
+
 @pytest.mark.parametrize("text", ["Tulsa", "Tulsa, XX", "Nowhere Special, OK", ", OK"])
 def test_local_lookup_misses(text: str) -> None:
     assert local_lookup(text) is None
@@ -106,8 +124,10 @@ def test_nominatim_result_outside_usa() -> None:
             200, json=nominatim_hit("Toronto, Ontario, Canada", 43.65, -79.38, "ca")
         )
     )
-    with pytest.raises(OutsideUSAError, match="outside the USA"):
-        geocode("Toronto, Canada")
+    for _ in range(2):
+        with pytest.raises(OutsideUSAError, match=r"outside the USA \(Toronto, Ontario"):
+            geocode("Toronto, Canada")
+    assert respx.calls.call_count == 1
 
 
 @respx.mock
