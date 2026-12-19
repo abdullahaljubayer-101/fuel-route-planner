@@ -1,0 +1,52 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ plan.start.label }} to {{ plan.finish.label }} · Fuel plan</title>
+  <link rel="stylesheet" href="{% static 'routeplanner/vendor/leaflet-1.9.4/leaflet.css' %}">
+  <link rel="stylesheet" href="{% static 'routeplanner/map.css' %}">
+</head>
+<body>
+  <aside class="panel">
+    <header>
+      <p class="eyebrow">Fuel plan</p>
+      <h1>{{ plan.start.label }} <span class="arrow">to</span> {{ plan.finish.label }}</h1>
+    </header>
+    <dl class="stats">
+      <div><dt>Distance</dt><dd>{{ plan.route.distance_miles|floatformat:0 }} mi</dd></div>
+      <div><dt>Driving time</dt><dd>{{ plan.route.duration_hours|floatformat:1 }} h</dd></div>
+      <div><dt>Fuel cost</dt><dd>${{ plan.totals.fuel_cost_usd|floatformat:2 }}</dd></div>
+      <div><dt>Fuel stops</dt><dd>{{ plan.totals.stops }}</dd></div>
+    </dl>
+    <p class="note">
+      {{ plan.totals.gallons_used|floatformat:1 }} gal used,
+      {{ plan.totals.gallons_purchased|floatformat:1 }} gal bought
+      ({{ plan.assumptions.miles_per_gallon|floatformat:0 }} mpg,
+      {{ plan.assumptions.tank_range_miles|floatformat:0 }}-mile tank).
+      Route: {{ plan.route.provider|title }}, {{ plan.route.profile }} profile.
+    </p>
+    {% if plan.fuel_stops %}
+    <ol class="stops" id="stops">
+      {% for stop in plan.fuel_stops %}
+      <li data-sequence="{{ stop.sequence }}" tabindex="0">
+        <span class="badge">{{ stop.sequence }}</span>
+        <div>
+          <strong>{{ stop.name }}</strong>
+          <span class="where">{{ stop.city }}, {{ stop.state }} · mile {{ stop.route_mile|floatformat:0 }}</span>
+          <span class="buy">${{ stop.price_per_gallon|floatformat:3 }}/gal · {{ stop.gallons|floatformat:1 }} gal · ${{ stop.cost_usd|floatformat:2 }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="empty">No fuel stop needed: the starting fuel covers the whole trip.</p>
+    {% endif %}
+    <footer>Plan {{ plan.plan_id }}</footer>
+  </aside>
+  <main id="map" aria-label="Map of the route and fuel stops"></main>
+  {{ plan|json_script:"plan-data" }}
+  <script src="{% static 'routeplanner/vendor/leaflet-1.9.4/leaflet.js' %}"></script>
+  <script src="{% static 'routeplanner/map.js' %}"></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 """The fuel stops, loaded once from data/stops.csv and kept in memory as NumPy arrays."""
 
 import csv
+import hashlib
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -70,3 +71,9 @@ def load_catalog(path: Path) -> StopCatalog:
 def get_catalog() -> StopCatalog:
     """The process-wide catalog. Loaded at start-up (see apps.py), then reused."""
     return load_catalog(settings.STOPS_FILE)
+
+
+@cache
+def catalog_version() -> str:
+    """A short hash of the stop file. Part of every plan id, so new data gives new plans."""
+    return hashlib.sha256(settings.STOPS_FILE.read_bytes()).hexdigest()[:12]
