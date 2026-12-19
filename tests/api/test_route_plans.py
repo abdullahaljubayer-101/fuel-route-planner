@@ -229,6 +229,14 @@ def test_invalid_requests_say_which_field(api: APIClient, body: Any, field: str)
     assert error["message"].startswith(field)
 
 
+def test_get_ignores_tracking_parameters_on_shared_links(
+    api: APIClient, osrm_la_ny: respx.Route
+) -> None:
+    extra = {"utm_source": "linkedin", "fbclid": "x", "_vercel_share": "y", "format": "json"}
+    response = api.get(URL, {**LA_NY, **extra})
+    assert response.status_code == 200
+
+
 def test_get_needs_start_and_finish_and_known_parameters(api: APIClient) -> None:
     missing = api.get(URL, {"start": "Tulsa, OK", "format": "json"})
     assert missing.status_code == 400

@@ -82,6 +82,7 @@ Each entry: the decision, the options weighed, and why. Newest last.
 ## D22. Strict input, JSON only
 - Unknown fields are rejected with a 400 that names them, in the body and in the query string. Otherwise a typo like `start_fuel` would be ignored and the user would get a plan for the default options without knowing.
 - POST takes JSON only (415 for anything else). Coordinates may be sent as `{"lat": .., "lon": ..}` or as `"lat,lon"` text; both skip geocoding.
+- Exception (added on 19 Dec, after the first live deploy): in the query string, tracking parameters (`utm_*`, `fbclid`, `gclid`) and platform parameters starting with `_` (Vercel adds `_vercel_share`) are ignored, because shared links pick them up and a shared link must still open. Any other unknown name is still a 400.
 - Option ranges: fuel fractions 0 to 1, `max_offroute_miles` 0 to 10 (further than 10 miles is not "on the route"), `stop_cost_usd` 0 to 1,000.
 
 ## D23. One error shape and fixed status codes

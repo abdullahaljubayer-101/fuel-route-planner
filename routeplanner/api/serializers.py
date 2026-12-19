@@ -19,10 +19,12 @@ class StrictSerializer(serializers.Serializer[Any]):
     """Rejects fields it does not know, so a typo like 'start_fuel' is not silently ignored."""
 
     ignored_fields: frozenset[str] = frozenset()
+    ignored_prefixes: tuple[str, ...] = ()
 
     def to_internal_value(self, data: Any) -> Any:  # noqa: ANN401 (DRF signature)
         if isinstance(data, Mapping):
-            unknown = sorted(set(data) - set(self.fields) - self.ignored_fields)
+            names = set(data) - set(self.fields) - self.ignored_fields
+            unknown = sorted(n for n in names if not n.startswith(self.ignored_prefixes))
             if unknown:
                 raise serializers.ValidationError({name: ["Unknown field."] for name in unknown})
         return super().to_internal_value(data)
@@ -131,8 +133,11 @@ class RoutePlanRequestSerializer(StrictSerializer):
 class RoutePlanQuerySerializer(PlanOptionsSerializer):
     """The same request as query parameters: ?start=...&finish=...&stop_cost_usd=0"""
 
-    # 'format' is DRF's own parameter (?format=json).
-    ignored_fields = frozenset({"format"})
+    # 'format' is DRF's own parameter (?format=json). Share links pick up tracking parameters
+    # (utm_source, fbclid...) and hosting platforms add their own (_vercel_share): those are
+    # ignored, so a shared link still opens. Any other unknown name is still a 400.
+    ignored_fields = frozenset({"format", "fbclid", "gclid"})
+    ignored_prefixes = ("utm_", "_")
 
     start = LocationField()
     finish = LocationField()
