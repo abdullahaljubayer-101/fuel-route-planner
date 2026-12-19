@@ -29,12 +29,14 @@ def test_build_stops_command(raw_dir: Path, tmp_path: Path) -> None:
         f"--boundary-out={outline}",
     )  # fmt: skip
     assert json.loads(outline.read_text())[0][0] == [-100.0, 30.0]
-    assert places.read_text().splitlines() == [
-        "name,state,lat,lon",
+    lines = places.read_text().splitlines()
+    assert lines[0] == "name,state,lat,lon,radius_miles"
+    assert [line.rsplit(",", 1)[0] for line in lines[1:]] == [
         "Gila Bend,AZ,32.955,-112.718",
         "Big Cabin,OK,36.538,-95.222",
         "Kansas City,TX,31.0,-97.0",
     ]
+    assert all(float(line.rsplit(",", 1)[1]) >= 0.5 for line in lines[1:])  # from land area
 
     with out.open() as fh:
         stops = {int(r["opis_id"]): r for r in csv.DictReader(fh)}

@@ -169,7 +169,8 @@ def build(fuel_csv: Path, raw_dir: Path, duplicate_rule: DuplicateRule) -> Build
 
 
 def write_places(places: list[Place], path: Path) -> None:
-    """US places for the API's local 'City, ST' lookup (one row per name and state).
+    """US places for the API's local 'City, ST' lookup and place search (one row per name
+    and state). `radius_miles` comes from the land area and ranks bigger places first.
 
     Where one name appears twice in a state, the larger place is kept.
     """
@@ -180,9 +181,10 @@ def write_places(places: list[Place], path: Path) -> None:
             best[key] = place
     with path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh, lineterminator="\n")
-        writer.writerow(("name", "state", "lat", "lon"))
+        writer.writerow(("name", "state", "lat", "lon", "radius_miles"))
         for (name, state), place in sorted(best.items(), key=lambda kv: (kv[0][1], kv[0][0])):
-            writer.writerow((name, state, round(place.lat, 6), round(place.lon, 6)))
+            row = (name, state, round(place.lat, 6), round(place.lon, 6), place.uncertainty_miles)
+            writer.writerow(row)
 
 
 def write_stops(stops: list[PlacedStop], path: Path) -> None:
