@@ -125,3 +125,7 @@ Each entry: the decision, the options weighed, and why. Newest last.
 ## D30. A small in-memory copy in front of the shared cache
 - Found in the first live check: right after Los Angeles to New York was planned, a request on the same server copy one second later missed the Runtime Cache and fetched the route again (the shared cache is eventually consistent).
 - Each server copy now keeps its last 100 cache entries in memory and reads them first. Same-copy repeats can no longer miss, and warm requests skip a network round trip to the cache. Another copy can still miss in the first second or so; that costs one extra routing call, never a wrong answer.
+
+## D31. The public address
+- `fuel-route-planner.vercel.app` belongs to another Vercel account, so the app lives at `fuel-stop-planner.vercel.app` (free, and it says what the app does). The project keeps the name "fuel-route-planner".
+- The User-Agent sent to Valhalla, OSRM and Nominatim names that live address, as their usage policies ask, so the services can see who is calling.
