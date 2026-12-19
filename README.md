@@ -166,7 +166,7 @@ Measured on the live site on 19 Dec 2026, from a GitHub Actions machine in the U
 | Chicago to Atlanta, 756 mi | 442 ms wall · 78 ms our side · 1 call | 198 ms wall · 30 ms our side · 0 calls |
 | Seattle to Miami, 3,326 mi | 499 ms wall · 226 ms our side · 1 call | 282 ms wall · 106 ms our side · 0 calls |
 
-The three example trips, repeated: Los Angeles to Las Vegas 6 ms, Dallas to Denver 20 ms, Los Angeles to New York 94 ms of our own work. The slowest step is the exact fuel plan on coast-to-coast trips (about 60 ms on the Vercel machine, about 20 ms in my build workspace); with `stop_cost_usd: 0` the greedy plan takes under 1 ms and the whole request about 35 ms.
+The three example trips, repeated: Los Angeles to Las Vegas 6 ms, Dallas to Denver 20 ms, Los Angeles to New York 94 ms of our own work. The slowest step is the exact fuel plan on coast-to-coast trips (about 60 ms on the Vercel machine, about 20 ms in my build workspace); with `stop_cost_usd: 0` the greedy plan takes under 1 ms and the whole request about 35 ms. Times vary on Vercel's shared machines: in the final check after the last deploy, two repeat Seattle to Miami requests took 108 ms and 190 ms of our own work, most of it the fuel plan.
 
 ## Run it locally
 
