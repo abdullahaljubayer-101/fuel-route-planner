@@ -35,11 +35,16 @@ class UpstreamTimeoutError(UpstreamError):
 
 @dataclass
 class RequestMeta:
-    """What one API request cost: outside calls per service, cache use and stage timings."""
+    """What one API request cost: outside calls per service, cache use and stage timings.
+
+    `external_ms` is the time spent waiting on outside services (including the rate limit), so
+    the time spent on our side is the total minus that.
+    """
 
     external_calls: Counter[str] = field(default_factory=Counter)
     cache: dict[str, str] = field(default_factory=dict)
     timings_ms: dict[str, float] = field(default_factory=dict)
+    external_ms: float = 0.0
 
     @contextlib.contextmanager
     def stage(self, name: str) -> Iterator[None]:
@@ -123,15 +128,19 @@ def call_json(
     throttle: Throttle | None = None,
 ) -> tuple[int, Any]:
     """Make one counted call and return (status code, parsed JSON). Raises UpstreamError."""
-    if throttle is not None:
-        throttle.wait()
-    current_meta().external_calls[service] += 1
+    meta = current_meta()
+    started = time.perf_counter()
     try:
+        if throttle is not None:
+            throttle.wait()
+        meta.external_calls[service] += 1
         response = client().request(method, url, params=params, json=body)
     except httpx.TimeoutException as exc:
         raise UpstreamTimeoutError(service, "timed out") from exc
     except httpx.HTTPError as exc:
         raise UpstreamError(service, f"request failed ({type(exc).__name__})") from exc
+    finally:
+        meta.external_ms += (time.perf_counter() - started) * 1000
     try:
         return response.status_code, response.json()
     except ValueError as exc:
