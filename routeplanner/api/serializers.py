@@ -141,18 +141,17 @@ class RoutePlanQuerySerializer(PlanOptionsSerializer):
 # --- Response shapes, for the OpenAPI docs only -----------------------------------------------
 
 
-def _location_out() -> serializers.Serializer[Any]:
-    # Built inline: "label" and "source" are also attribute names on DRF serializers.
-    return inline_serializer(
-        name="Location",
-        fields={
-            "query": serializers.CharField(),
-            "label": serializers.CharField(),
-            "lat": serializers.FloatField(),
-            "lon": serializers.FloatField(),
-            "source": serializers.ChoiceField(["coordinates", "local", "nominatim"]),
-        },
-    )
+# Built inline: "label" and "source" are also attribute names on DRF serializers.
+LocationOut = inline_serializer(
+    name="Location",
+    fields={
+        "query": serializers.CharField(),
+        "label": serializers.CharField(),
+        "lat": serializers.FloatField(),
+        "lon": serializers.FloatField(),
+        "source": serializers.ChoiceField(["coordinates", "local", "nominatim"]),
+    },
+)
 
 
 class RouteOut(serializers.Serializer[Any]):
@@ -200,8 +199,8 @@ class MetaOut(serializers.Serializer[Any]):
 class RoutePlanResponseSerializer(serializers.Serializer[Any]):
     plan_id = serializers.CharField()
     map_url = serializers.URLField()
-    start = _location_out()
-    finish = _location_out()
+    start = LocationOut
+    finish = LocationOut
     route = RouteOut()
     fuel_stops = FuelStopOut(many=True)
     totals = TotalsOut()

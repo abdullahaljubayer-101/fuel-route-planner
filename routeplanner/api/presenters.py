@@ -19,7 +19,7 @@ ROUTE_SIMPLIFY_MILES = 0.03
 COORD_DECIMALS = 5
 ROUTE_LINE_CACHE_SECONDS = 7 * 24 * 3600
 
-ATTRIBUTION_OSM = "Map and road data (c) OpenStreetMap contributors, ODbL"
+ATTRIBUTION_OSM = "Map and road data © OpenStreetMap contributors, ODbL"
 ATTRIBUTION_ROUTER = {
     "valhalla": "Routing by Valhalla on the FOSSGIS public server",
     "osrm": "Routing by the OSRM demo server",

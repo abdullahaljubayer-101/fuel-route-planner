@@ -1,8 +1,11 @@
 """The map page, the health check and the API docs."""
 
+from pathlib import Path
+
 import httpx
 import pytest
 import respx
+from django.core.management import call_command
 from rest_framework.test import APIClient
 
 from tests.services.test_routing import OSRM, fixture
@@ -26,6 +29,7 @@ def test_map_page_draws_the_stored_plan_without_any_outside_call(api: APIClient)
     assert "leaflet-1.9.4/leaflet.js" in html
     assert plan["fuel_stops"][0]["name"] in html
     assert "Los Angeles, CA" in html
+    assert "Route: OSRM, car profile." in html
 
 
 def test_map_page_for_an_unknown_plan(api: APIClient) -> None:
@@ -43,6 +47,14 @@ def test_health(api: APIClient) -> None:
     assert body["stops"]["loaded"] == 6626
     assert 0 < body["stops"]["plannable"] <= body["stops"]["loaded"]
     assert len(body["stops"]["data_version"]) == 12
+
+
+def test_openapi_schema_builds_without_warnings(tmp_path: Path) -> None:
+    out = tmp_path / "schema.yml"
+    call_command("spectacular", "--fail-on-warn", "--file", str(out))
+    schema = out.read_text()
+    assert "/api/v1/route-plans/" in schema
+    assert "Location:" in schema
 
 
 @pytest.mark.parametrize("url", ["/api/schema/", "/api/docs/"])
