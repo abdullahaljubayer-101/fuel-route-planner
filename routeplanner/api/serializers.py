@@ -138,6 +138,28 @@ class RoutePlanQuerySerializer(PlanOptionsSerializer):
     finish = LocationField()
 
 
+class PlaceQuerySerializer(StrictSerializer):
+    ignored_fields = frozenset({"format"})
+
+    q = serializers.CharField(max_length=100, help_text="What the user has typed so far.")
+    limit = serializers.IntegerField(min_value=1, max_value=20, default=8)
+
+
+# Built inline: "label" is also an attribute name on DRF serializers.
+PlaceOut = inline_serializer(
+    name="Place",
+    many=True,
+    fields={
+        "label": serializers.CharField(help_text="Send this as start or finish: no outside call."),
+        "name": serializers.CharField(),
+        "state": serializers.CharField(),
+        "lat": serializers.FloatField(),
+        "lon": serializers.FloatField(),
+        "radius_miles": serializers.FloatField(help_text="Size of the place, from its land area."),
+    },
+)
+
+
 # --- Response shapes, for the OpenAPI docs only -----------------------------------------------
 
 
@@ -199,6 +221,9 @@ class MetaOut(serializers.Serializer[Any]):
 class RoutePlanResponseSerializer(serializers.Serializer[Any]):
     plan_id = serializers.CharField()
     map_url = serializers.URLField()
+    query = serializers.CharField(
+        help_text="The request as query parameters: GET it, or add it to a link, to rebuild."
+    )
     start = LocationOut
     finish = LocationOut
     route = RouteOut()

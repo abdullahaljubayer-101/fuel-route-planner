@@ -93,7 +93,8 @@ def test_coast_to_coast_plan(api: APIClient, osrm_la_ny: respx.Route) -> None:
     }
     assert meta["our_side_ms"] <= meta["timings_ms"]["total_ms"]
     assert "route;dur=" in response["Server-Timing"]
-    assert body["map_url"] == f"http://testserver{URL}{body['plan_id']}/map/"
+    assert body["query"] == "start=Los+Angeles%2C+CA&finish=New+York%2C+NY"
+    assert body["map_url"] == f"http://testserver{URL}map/?{body['query']}"
 
 
 def test_second_request_uses_the_cache_and_keeps_the_plan_id(
@@ -121,6 +122,7 @@ def test_options_change_the_plan(api: APIClient, osrm_la_ny: respx.Route) -> Non
     cheapest = post(api, {**LA_NY, "options": {"stop_cost_usd": 0}}).json()
     half = post(api, {**LA_NY, "options": {"start_fuel_fraction": 0.5}}).json()
     assert cheapest["plan_id"] != default["plan_id"]
+    assert cheapest["query"].endswith("&stop_cost_usd=0")
     assert cheapest["totals"]["stops"] > default["totals"]["stops"]
     assert cheapest["totals"]["fuel_cost_usd"] <= default["totals"]["fuel_cost_usd"]
     assert half["fuel_stops"][0]["route_mile"] <= 250

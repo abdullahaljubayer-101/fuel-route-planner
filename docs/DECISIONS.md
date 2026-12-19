@@ -101,3 +101,22 @@ Each entry: the decision, the options weighed, and why. Newest last.
 
 ## D26. Time spent on our side is reported apart from outside services
 - `meta.outside_services_ms` is the time spent waiting on the geocoder and router (including the rate limit); `meta.our_side_ms` is the rest. This is the number the brief's "well under 200 ms" target is about. The stage timings are also sent as a `Server-Timing` header, so browser dev tools show them.
+
+## D27. Links carry the request, not a stored plan (replaces the storage part of D24)
+- On Vercel each server copy has its own disk, so a plan stored by one copy may not exist on the copy that serves the map link. The map link (`map_url`) and the app's share links now carry the request itself (`?start=...&finish=...` plus any option that is not the default). Any copy rebuilds the plan from it.
+- Rebuilding costs no routing call while the route is cached (7 days, shared cache on Vercel, see D29), and about 20 to 100 ms of our own work. If the route has dropped out of the cache, the link still works, with one new routing call.
+- The response gives the same text as `query`, so a client can build its own links.
+- Options weighed: storing plans in the shared cache (links die when the entry is evicted), putting the whole plan in the link (tens of KB).
+
+## D28. Place search from the local Census table
+- The trip form searches places as the user types. Nominatim's usage policy forbids autocomplete, so the search runs on the same Census place table the geocoder already uses (31,847 places), with no outside call.
+- Prefix search over sorted names (binary search), exact names first, then bigger places first. Size comes from each place's land area (the `radius_miles` column, added to `data/us_places.csv` by `build_stops`; the rows themselves did not change). Consolidated cities answer to their common name ("Nashville" finds Nashville-Davidson).
+- Every label it returns is one the geocoder resolves locally, so a trip picked from the list makes exactly one outside call: the route.
+
+## D29. Hosting: Vercel Services, one project, region fra1
+- One Vercel project with two services, the same setup as the candidate's earlier app: the React build at `/`, Django at `/api/`. Services is in beta on Vercel; it is the documented way to ship a frontend and a Python backend as one deployment.
+- Region fra1 (Frankfurt): close to the FOSSGIS Valhalla server in Germany, which every trip under 925 miles calls.
+- Shared cache: Vercel's Runtime Cache, through Vercel's own `vercel-cache` package and a 50-line Django cache backend (`config/vercel_cache.py`). Elsewhere (local, Docker) the file cache stays. The package's usage telemetry is switched off.
+- Python 3.14 on Vercel: Vercel's documentation lists 3.12, 3.13 and 3.14. `.python-version` says 3.14 so Vercel uses it; CI tests 3.12, 3.14 and 3.15.
+- Static files are served under `/api/static/`, because only `/api/` reaches Django.
+- Limits, said plainly in the README: the Nominatim 1-per-second limit is kept per server copy, not across copies; a cold start adds a few hundred ms to the first request.

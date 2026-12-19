@@ -4,6 +4,7 @@ import hashlib
 import json
 from dataclasses import asdict
 from typing import Any
+from urllib.parse import urlencode
 
 from django.core.cache import cache
 
@@ -17,6 +18,7 @@ from routeplanner.services.stops import catalog_version
 # find the stops. That keeps a coast-to-coast response small.
 ROUTE_SIMPLIFY_MILES = 0.03
 COORD_DECIMALS = 5
+DEFAULT_OPTIONS = PlanOptions()
 ROUTE_LINE_CACHE_SECONDS = 7 * 24 * 3600
 
 ATTRIBUTION_OSM = "Map and road data © OpenStreetMap contributors, ODbL"
@@ -132,7 +134,19 @@ def _geojson(plan: TripPlan, stops: list[dict[str, Any]]) -> dict[str, Any]:
     return {"type": "FeatureCollection", "features": [route, *ends, *fuel]}
 
 
-def plan_body(plan: TripPlan, plan_id: str, map_url: str) -> dict[str, Any]:
+def plan_query(start: str, finish: str, options: PlanOptions) -> str:
+    """The request as query parameters, leaving out options at their default. Links built from
+    it (the map page, the app's share links) rebuild the same plan on any server copy."""
+    params: dict[str, str] = {"start": start, "finish": finish}
+    for name, value in asdict(options).items():
+        if value != getattr(DEFAULT_OPTIONS, name):
+            params[name] = (
+                ("true" if value else "false") if isinstance(value, bool) else f"{value:g}"
+            )
+    return urlencode(params)
+
+
+def plan_body(plan: TripPlan, plan_id: str, map_url: str, query: str) -> dict[str, Any]:
     """Everything about the plan itself; the same for every request that asks for it."""
     stops = [_fuel_stop(fuel_stop) for fuel_stop in plan.fuel_stops]
     attribution = [ATTRIBUTION_ROUTER[plan.route.provider], ATTRIBUTION_OSM]
@@ -141,6 +155,7 @@ def plan_body(plan: TripPlan, plan_id: str, map_url: str) -> dict[str, Any]:
     return {
         "plan_id": plan_id,
         "map_url": map_url,
+        "query": query,
         "start": _location(plan.start),
         "finish": _location(plan.finish),
         "route": {
