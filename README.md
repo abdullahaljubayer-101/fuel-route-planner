@@ -187,7 +187,7 @@ Checks, the same as CI: `make check` (ruff, mypy strict, pytest, then the fronte
 - **Backend:** 881 pytest tests, 99% line coverage. Every outside service is mocked, so they run offline. They include the brute-force check of the fuel plan, API tests for each error, and tests on real saved router answers.
 - **Frontend:** 31 Vitest + Testing Library tests, 97% line coverage: the trip form and its keyboard place search, share links, hover between table and map, errors and Try again.
 - **CI** (GitHub Actions): lint, types and tests on Python 3.12, 3.14 and 3.15; the frontend checks and build; the Docker image is built and must answer its health check.
-- **The live site** was checked end to end in a real browser after deploying: all three examples on desktop and phone, the map page, share links, place search, errors and Try again (42 checks).
+- **The live site** was checked end to end in a real browser after the last deploy: all three examples on desktop and phone, the map page, share links, place search, errors and Try again, and an axe-core accessibility audit (WCAG 2.1 A and AA rules) of the home, plan, error and map screens on desktop and phone, with no violations (50 checks).
 
 ## Project layout
 
