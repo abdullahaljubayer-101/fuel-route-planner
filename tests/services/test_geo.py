@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from routeplanner.services.geo import (
+    EARTH_RADIUS_MILES,
     chord_to_miles,
     decode_polyline,
     densify,
@@ -83,3 +84,45 @@ def test_simplify_keeps_shape_within_tolerance() -> None:
     assert len(simplify(pts[:2], 1)) == 2
     loop = np.array([[35.0, -100.0], [35.1, -100.0], [35.0, -100.0]])
     assert len(simplify(loop, 0.01)) == 3
+
+
+def reference_simplify(points: np.ndarray, tolerance: float) -> np.ndarray:
+    """Textbook recursive Douglas-Peucker in the same flat projection, for comparison."""
+    lat0 = np.radians(points[:, 0].mean())
+    xy = np.column_stack((np.radians(points[:, 1]) * np.cos(lat0), np.radians(points[:, 0])))
+    xy = xy * EARTH_RADIUS_MILES
+    keep = np.zeros(len(points), dtype=bool)
+    keep[[0, -1]] = True
+
+    def split(first: int, last: int) -> None:
+        if last - first < 2:
+            return
+        a, b = xy[first], xy[last]
+        seg = b - a
+        best, best_dist = -1, -1.0
+        for i in range(first + 1, last):
+            length2 = float(seg @ seg)
+            t = 0.0 if length2 == 0 else min(1.0, max(0.0, float((xy[i] - a) @ seg) / length2))
+            d = float(np.hypot(*(xy[i] - (a + t * seg))))
+            if d > best_dist:
+                best, best_dist = i, d
+        if best_dist > tolerance:
+            keep[best] = True
+            split(first, best)
+            split(best, last)
+
+    split(0, len(points) - 1)
+    return points[keep]
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_simplify_matches_the_textbook_version(seed: int) -> None:
+    rng = np.random.default_rng(seed)
+    size = int(rng.integers(3, 300))
+    steps = rng.normal(0, 0.01, (size, 2))
+    if seed % 4 == 0:  # repeated points and exact ties
+        steps[rng.integers(0, size, size // 5)] = 0.0
+        steps = steps.round(3)
+    pts = np.array([35.0, -100.0]) + np.cumsum(steps, axis=0)
+    tolerance = float(rng.choice([0.0, 0.05, 0.2, 1.0]))
+    assert np.array_equal(simplify(pts, tolerance), reference_simplify(pts, tolerance))

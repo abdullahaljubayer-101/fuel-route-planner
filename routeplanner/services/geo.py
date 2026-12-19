@@ -82,7 +82,12 @@ def densify(points: FloatArray, max_step_miles: float) -> FloatArray:
 
 
 def simplify(points: FloatArray, tolerance_miles: float) -> FloatArray:
-    """Douglas-Peucker simplification (iterative), used to keep the response small."""
+    """Douglas-Peucker simplification, used to keep the response small.
+
+    Gives the same result as the usual recursive version, but splits every open stretch at
+    once per round, so a 34,000-point coast-to-coast route needs about 20 NumPy rounds
+    instead of thousands of Python steps.
+    """
     n = len(points)
     if n < 3:
         return points
@@ -94,24 +99,34 @@ def simplify(points: FloatArray, tolerance_miles: float) -> FloatArray:
     )
     keep = np.zeros(n, dtype=bool)
     keep[[0, -1]] = True
-    stack = [(0, n - 1)]
-    while stack:
-        first, last = stack.pop()
-        if last - first < 2:
-            continue
-        a, b = xy[first], xy[last]
+    candidates = np.arange(1, n - 1)  # points in stretches that may still need a split
+    while candidates.size:
+        kept = np.flatnonzero(keep)
+        # Each point lies in the stretch between the kept points on either side of it.
+        stretch = np.searchsorted(kept, candidates, side="right") - 1
+        a, b = xy[kept[stretch]], xy[kept[stretch + 1]]
         seg = b - a
-        length2 = float(seg @ seg)
-        inner = xy[first + 1 : last]
-        if length2 == 0.0:
-            dist = np.hypot(*(inner - a).T)
-        else:
-            t = np.clip(((inner - a) @ seg) / length2, 0.0, 1.0)
-            dist = np.hypot(*(inner - (a + t[:, None] * seg)).T)
-        worst = int(np.argmax(dist))
-        if dist[worst] > tolerance_miles:
-            index = first + 1 + worst
-            keep[index] = True
-            stack += [(first, index), (index, last)]
+        length2 = np.einsum("ij,ij->i", seg, seg)
+        t = np.where(
+            length2 > 0,
+            np.einsum("ij,ij->i", xy[candidates] - a, seg) / np.where(length2 > 0, length2, 1.0),
+            0.0,
+        )
+        nearest = a + np.clip(t, 0.0, 1.0)[:, None] * seg
+        dist = np.hypot(*(xy[candidates] - nearest).T)
+        # The farthest point of each stretch (the first one on a tie), if it is too far.
+        is_start = np.concatenate(([True], stretch[1:] != stretch[:-1]))
+        starts = np.flatnonzero(is_start)
+        group = np.cumsum(is_start) - 1
+        worst = np.maximum.reduceat(dist, starts)
+        split = (dist > tolerance_miles) & (dist == worst[group])
+        split_groups, first = np.unique(group[split], return_index=True)
+        if split_groups.size == 0:
+            break
+        keep[candidates[np.flatnonzero(split)[first]]] = True
+        # Only the stretches that were just split can need another split.
+        reopened = np.zeros(starts.size, dtype=bool)
+        reopened[split_groups] = True
+        candidates = candidates[reopened[group] & ~keep[candidates]]
     result: FloatArray = points[keep]
     return result
