@@ -115,7 +115,7 @@ Each entry: the decision, the options weighed, and why. Newest last.
 - Every label it returns is one the geocoder resolves locally, so a trip picked from the list makes exactly one outside call: the route.
 
 ## D29. Hosting: Vercel Services, one project, region fra1
-- One Vercel project with two services, the same setup as the candidate's earlier app: the React build at `/`, Django at `/api/`. Services is in beta on Vercel; it is the documented way to ship a frontend and a Python backend as one deployment.
+- One Vercel project with two services, the same setup as my earlier weather-routing app: the React build at `/`, Django at `/api/`. Services is in beta on Vercel; it is the documented way to ship a frontend and a Python backend as one deployment.
 - Region fra1 (Frankfurt): close to the FOSSGIS Valhalla server in Germany, which every trip under 925 miles calls.
 - Shared cache: Vercel's Runtime Cache, through Vercel's own `vercel-cache` package and a 50-line Django cache backend (`config/vercel_cache.py`). Elsewhere (local, Docker) the file cache stays. The package's usage telemetry is switched off.
 - Python 3.14 on Vercel: Vercel's documentation lists 3.12, 3.13 and 3.14. `.python-version` says 3.14 so Vercel uses it; CI tests 3.12, 3.14 and 3.15.
