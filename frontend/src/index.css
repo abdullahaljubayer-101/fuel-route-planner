@@ -99,6 +99,10 @@ a {
   cursor: pointer;
   padding: 4px;
 }
+.brand img {
+  border-radius: 7px;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 55%);
+}
 .topbar nav a {
   color: #e0e7ff;
   font-weight: 600;
@@ -494,6 +498,9 @@ table.stops tbody tr.active,
 table.stops tbody tr:hover {
   background: var(--fuel-soft);
 }
+.mile-inline {
+  display: none;
+}
 .stop-name {
   display: block;
   font-weight: 600;
@@ -616,6 +623,18 @@ table.stops tbody tr:hover {
 }
 
 /* Phones and narrow windows ----------------------------------------------------------------- */
+@media (max-width: 520px) {
+  table.stops .mile {
+    display: none; /* the mile moves under the stop's name */
+  }
+  .mile-inline {
+    display: inline;
+  }
+  table.stops th,
+  table.stops td {
+    padding: 8px 6px;
+  }
+}
 @media (max-width: 900px) {
   .layout {
     display: flex;

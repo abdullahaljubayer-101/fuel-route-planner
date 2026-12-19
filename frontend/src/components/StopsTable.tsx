@@ -20,7 +20,7 @@ export function StopsTable({ stops, activeStop, onActiveStopChange }: Props) {
             <th scope="col" className="num">
               Price
             </th>
-            <th scope="col" className="num">
+            <th scope="col" className="num mile">
               Mile
             </th>
             <th scope="col" className="num">
@@ -50,10 +50,14 @@ export function StopsTable({ stops, activeStop, onActiveStopChange }: Props) {
                 <span className="stop-name">{stop.name}</span>
                 <span className="stop-city">
                   {stop.city}, {stop.state}
+                  <span className="mile-inline">
+                    {' '}
+                    · mile {Math.round(stop.route_mile).toLocaleString('en-US')}
+                  </span>
                 </span>
               </td>
               <td className="num">{pricePerGallon(stop.price_per_gallon)}</td>
-              <td className="num">{Math.round(stop.route_mile).toLocaleString('en-US')}</td>
+              <td className="num mile">{Math.round(stop.route_mile).toLocaleString('en-US')}</td>
               <td className="num">{gallons(stop.gallons)}</td>
               <td className="num">{money(stop.cost_usd)}</td>
             </tr>
