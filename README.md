@@ -20,7 +20,7 @@ Built for the Spotter Labs backend take-home (Django + Django REST framework), t
 
 - **One call to the outside world per trip.** The route is the only outside call. Fuel stops were placed on the map ahead of time, and "City, ST" places are looked up in a local Census table. Every response says how many outside calls it made and how long each step took.
 - **The cheapest fuel, proven.** The fuel plan comes from an exact algorithm. In the tests, 320 random small trips are checked against a brute-force solver that tries every combination of stops, and 300 larger ones check the fast and the exact planner against each other.
-- **Fast.** On the live site, a repeat request takes 6 to 107 ms of our own work. The first request for a new trip adds one routing call of 0.1 to 0.3 s. The app scores 99 for performance and 100 for accessibility and best practices in Lighthouse (desktop).
+- **Fast.** On the live site, a repeat request takes 6 to 107 ms of our own work. The first request for a new trip adds one routing call of 0.1 to 0.3 s. The app scores 98 to 99 for performance and 100 for accessibility and best practices in Lighthouse (desktop).
 - **Clear when a trip is impossible.** A stretch with no fuel stop within one tank, a place outside the USA, or the same start and finish each get a plain error that says where and why.
 
 
@@ -172,7 +172,7 @@ Measured on the live site on 20 Dec 2026, from a GitHub Actions machine in the U
 
 The three example trips, repeated: Los Angeles to Las Vegas 6 ms, Dallas to Denver 20 ms, Los Angeles to New York 95 ms of our own work. The slowest step is the exact fuel plan on coast-to-coast trips (about 60 ms on the Vercel machine, about 20 ms in my build workspace); with `stop_cost_usd: 0` the greedy plan takes under 1 ms and the whole request about 33 ms. Times vary on Vercel's shared machines: in an earlier check, one repeat Seattle to Miami request took 190 ms of our own work.
 
-The app itself, in Lighthouse (desktop preset, run on the live site): performance 99, accessibility 100, best practices 100, SEO 100, for both the start page and a plan.
+The app itself, in Lighthouse (desktop preset, run on the live site from a CI machine, two runs): performance 98 to 99, accessibility 100, best practices 100, SEO 100, for both the start page and a plan.
 
 ## Run it locally
 
