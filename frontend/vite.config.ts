@@ -13,8 +13,6 @@ export default defineConfig({
   preview: { proxy },
   build: {
     sourcemap: true,
-    // The map chunk (MapLibre, about 270 kB gzipped) loads after the first paint.
-    chunkSizeWarningLimit: 1100,
   },
   test: {
     environment: 'jsdom',

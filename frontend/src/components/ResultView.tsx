@@ -32,21 +32,29 @@ export function ResultView({
       <dl className="stats">
         <div className="stat">
           <dt>Fuel cost</dt>
-          <dd>{money(totals.fuel_cost_usd)}</dd>
+          <dd>
+            <span className="stat-value">{money(totals.fuel_cost_usd)}</span>
+          </dd>
         </div>
         <div className="stat">
           <dt>Distance</dt>
-          <dd>{miles(totals.distance_miles)}</dd>
-          <span className="stat-sub">{duration(route.duration_hours)} driving</span>
+          <dd>
+            <span className="stat-value">{miles(totals.distance_miles)}</span>
+            <span className="stat-sub">{duration(route.duration_hours)} driving</span>
+          </dd>
         </div>
         <div className="stat">
           <dt>Fuel stops</dt>
-          <dd>{totals.stops}</dd>
+          <dd>
+            <span className="stat-value">{totals.stops}</span>
+          </dd>
         </div>
         <div className="stat">
           <dt>Gallons bought</dt>
-          <dd>{wholeGallons.format(totals.gallons_purchased)}</dd>
-          <span className="stat-sub">of {wholeGallons.format(totals.gallons_used)} used</span>
+          <dd>
+            <span className="stat-value">{wholeGallons.format(totals.gallons_purchased)}</span>
+            <span className="stat-sub">of {wholeGallons.format(totals.gallons_used)} used</span>
+          </dd>
         </div>
       </dl>
 

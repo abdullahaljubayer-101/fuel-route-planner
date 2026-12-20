@@ -1,13 +1,13 @@
-// OpenFreeMap: free vector tiles from OpenStreetMap data, no key; MapLibre adds the attribution.
-export const MAP_STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/positron',
-  dark: 'https://tiles.openfreemap.org/styles/dark',
-} as const
+// OpenStreetMap's standard raster tiles, drawn grey (light) or inverted grey (dark) with CSS
+// filters, so the route and the stops carry the only colour on the map.
+export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+export const TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
-/** The lower 48 states, shown before a trip is planned. */
+/** The lower 48 states, shown before a trip is planned: [south-west, north-east] as [lat, lon]. */
 export const USA_BOUNDS: [[number, number], [number, number]] = [
-  [-124.8, 24.5],
-  [-66.9, 49.4],
+  [24.5, -124.8],
+  [49.4, -66.9],
 ]
 
 export interface MapPadding {

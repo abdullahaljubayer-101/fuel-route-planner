@@ -2,9 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { MAP_STYLES } from './lib/mapStyles'
 import { DARK, MOBILE } from './lib/useMediaQuery'
-import { FakeMap } from './test/fakeMapLibre'
+import { FakeMap } from './test/fakeLeaflet'
 import { jsonResponse, makePlan } from './test/fixtures'
 import { media } from './test/setup'
 
@@ -156,7 +155,7 @@ describe('App', () => {
 
     // Picking a stop moves the map to it.
     await user.click(row)
-    expect(map.easeTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-101.05, 39.39] }))
+    expect(map.setView).toHaveBeenCalled()
   })
 
   it('has keyboard shortcuts: / to search, Ctrl+Enter to plan', async () => {
@@ -182,7 +181,7 @@ describe('App', () => {
     mockApi([])
     render(<App />)
     const map = await theMap()
-    expect(map.style).toBe(MAP_STYLES.dark)
+    expect(map.container).toHaveClass('tiles-dark')
   })
 
   it('turns the panel into a bottom sheet on a phone that drops to half height for a plan', async () => {

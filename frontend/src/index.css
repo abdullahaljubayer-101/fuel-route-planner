@@ -691,6 +691,10 @@ kbd {
 
 .stat dd {
   margin-top: 2px;
+}
+
+.stat-value {
+  display: block;
   font-size: 26px;
   font-weight: 600;
   line-height: 1.2;
@@ -917,13 +921,24 @@ kbd {
   border-radius: 999px;
 }
 
-/* ---------- Map pins and controls ---------- */
+/* ---------- Map: grey tiles, the route and the stops in colour ---------- */
+
+.app .leaflet-container {
+  background: var(--bg);
+  font-family: var(--font);
+}
+
+.tiles-light .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.92) brightness(1.04);
+}
+
+.tiles-dark .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(0.82) contrast(0.92);
+}
 
 .pin {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
   border: 2px solid #ffffff;
   border-radius: 999px;
   background: #2563eb;
@@ -944,20 +959,40 @@ kbd {
 }
 
 .pin.active {
-  z-index: 2;
-  transform: scale(1.35);
   box-shadow:
-    0 0 0 4px rgb(37 99 235 / 0.3),
+    0 0 0 5px rgb(37 99 235 / 0.3),
     0 2px 8px rgb(0 0 0 / 0.3);
 }
 
-.maplibregl-ctrl-group {
-  border-radius: 10px !important;
+.app .leaflet-control-zoom {
   overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
 }
 
-.maplibregl-ctrl-attrib {
-  font-family: var(--font);
+.app .leaflet-control-zoom a {
+  width: 32px;
+  height: 32px;
+  border-bottom-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+  line-height: 32px;
+}
+
+.app .leaflet-control-zoom a:hover {
+  background: var(--surface-hover);
+}
+
+.app .leaflet-control-attribution {
+  border-top-left-radius: 6px;
+  background: var(--surface-glass);
+  color: var(--text-2);
+  font-size: 11px;
+}
+
+.app .leaflet-control-attribution a {
+  color: var(--accent-text);
 }
 
 /* ---------- Motion ---------- */
@@ -1046,7 +1081,7 @@ kbd {
     font-size: 20px;
   }
 
-  .stat dd {
+  .stat-value {
     font-size: 22px;
   }
 
