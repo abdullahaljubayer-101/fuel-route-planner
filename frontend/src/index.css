@@ -155,9 +155,10 @@ a:hover {
 }
 
 .app .map {
-  /* Beats MapLibre's own .maplibregl-map { position: relative }, which loads later. */
+  /* Its own stacking context, so Leaflet's high z-indexes stay under the panel. */
   position: absolute;
   inset: 0;
+  z-index: 0;
   background: var(--bg);
 }
 
@@ -936,7 +937,7 @@ kbd {
   filter: grayscale(1) invert(1) brightness(0.82) contrast(0.92);
 }
 
-.pin {
+.app .pin {
   display: grid;
   place-items: center;
   border: 2px solid #ffffff;
@@ -950,15 +951,15 @@ kbd {
     box-shadow 0.2s;
 }
 
-.pin.start {
+.app .pin.start {
   background: #16a34a;
 }
 
-.pin.finish {
+.app .pin.finish {
   background: #dc2626;
 }
 
-.pin.active {
+.app .pin.active {
   box-shadow:
     0 0 0 5px rgb(37 99 235 / 0.3),
     0 2px 8px rgb(0 0 0 / 0.3);
