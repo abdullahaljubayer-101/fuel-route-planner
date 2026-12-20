@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # tmp/ branches are checked too, so work is proven before it reaches main.
+    branches: [main, "tmp/**"]
   pull_request:
 
 permissions:
