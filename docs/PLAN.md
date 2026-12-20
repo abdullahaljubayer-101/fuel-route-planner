@@ -1,5 +1,7 @@
 # Plan
 
+_Written on 17 Dec 2026, before the code moved into `backend/` and `frontend/`; the paths below are from then. The current layout is in the README._
+
 Status: approved on 17 Dec 2026, with the changes listed in section 9.
 
 ## 1. Facts checked on 17 Dec 2026

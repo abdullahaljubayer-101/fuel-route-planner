@@ -1,36 +1,54 @@
-.PHONY: setup run test lint typecheck check data requirements frontend-check frontend-dev docker
+# One Makefile for both sides. Needs uv (Python) and Node 22 or newer.
+.PHONY: help setup dev test lint typecheck check build data requirements docker
 
-setup:  ## Install dependencies and create .env from the example
-	uv sync
-	test -f .env || cp .env.example .env
+BACKEND := backend
+FRONTEND := frontend
 
-run:  ## Start the development server on http://127.0.0.1:8000
-	uv run python manage.py runserver
+help:  ## List the targets
+	@grep -E '^[a-z-]+:.*## ' Makefile | sed 's/:.*## /\t/'
 
-test:  ## Run the test suite with coverage
-	uv run pytest --cov --cov-report=term-missing
+$(BACKEND)/.venv: $(BACKEND)/uv.lock
+	cd $(BACKEND) && uv sync --locked
+	@touch $@
 
-lint:
-	uv run ruff check .
-	uv run ruff format --check .
+$(BACKEND)/.env:
+	cp $(BACKEND)/.env.example $@
 
-typecheck:
-	uv run mypy .
+$(FRONTEND)/node_modules: $(FRONTEND)/package-lock.json
+	cd $(FRONTEND) && npm ci
+	@touch $@
 
-check: lint typecheck test frontend-check  ## Everything CI runs
+setup: $(BACKEND)/.venv $(BACKEND)/.env $(FRONTEND)/node_modules  ## Install everything (run by dev and check)
 
-data:  ## Rebuild data/stops.csv from public sources (needs internet)
-	uv run python manage.py build_stops
+dev: setup  ## API on :8000 and the app on http://localhost:5173, together; Ctrl+C stops both
+	@trap 'kill 0' INT TERM EXIT; \
+	(cd $(BACKEND) && uv run python manage.py runserver 127.0.0.1:8000) & \
+	(cd $(FRONTEND) && npm run dev -- --host 127.0.0.1) & \
+	wait
 
-requirements:  ## Refresh requirements*.txt from uv.lock
-	uv export --quiet --no-dev --no-emit-project -o requirements.txt
-	uv export --quiet --no-emit-project -o requirements-dev.txt
+test: setup  ## Backend and frontend tests, with coverage
+	cd $(BACKEND) && uv run pytest --cov --cov-report=term-missing
+	cd $(FRONTEND) && npm run test -- --coverage
 
-frontend-check:  ## Frontend lint, types and tests
-	cd frontend && npm run check
+lint: setup  ## ruff, oxlint and Prettier
+	cd $(BACKEND) && uv run ruff check . && uv run ruff format --check .
+	cd $(FRONTEND) && npm run lint
 
-frontend-dev:  ## Frontend dev server on http://localhost:5173 (API proxied to port 8000)
-	cd frontend && npm run dev
+typecheck: setup  ## mypy (strict) and TypeScript
+	cd $(BACKEND) && uv run mypy .
+	cd $(FRONTEND) && npm run typecheck
 
-docker:  ## Build and run the API in Docker on http://127.0.0.1:8000
+check: lint typecheck test  ## Everything CI runs
+
+build: setup  ## Production build of the app
+	cd $(FRONTEND) && npm run build
+
+data: setup  ## Rebuild backend/data/stops.csv from public sources (needs internet)
+	cd $(BACKEND) && uv run python manage.py build_stops
+
+requirements:  ## Refresh backend/requirements*.txt from uv.lock
+	cd $(BACKEND) && uv export --quiet --no-dev --no-emit-project -o requirements.txt
+	cd $(BACKEND) && uv export --quiet --no-emit-project -o requirements-dev.txt
+
+docker:  ## Both sides in Docker: the app on http://localhost:8080
 	docker compose up --build

@@ -40,7 +40,7 @@ Each entry: the decision, the options weighed, and why. Newest last.
 
 ## D11. mypy 2.4.1, not the newest
 - django-stubs 6.1.3 (needed for strict typing of Django 6.1) supports mypy below 2.5, so mypy stays at 2.4.1. Every other package is at its latest stable version.
-- python-dotenv loads `.env` so `make run` works with no exported variables.
+- python-dotenv loads `.env` so the development server works with no exported variables.
 
 ## D12. Census Gazetteer 2025
 - The 2025 files exist (checked 17 Dec 2026) and are newer than 2024. They are pipe separated where earlier years used tabs; the reader handles both.
@@ -111,13 +111,13 @@ Each entry: the decision, the options weighed, and why. Newest last.
 
 ## D28. Place search from the local Census table
 - The trip form searches places as the user types. Nominatim's usage policy forbids autocomplete, so the search runs on the same Census place table the geocoder already uses (31,847 places), with no outside call.
-- Prefix search over sorted names (binary search), exact names first, then bigger places first. Size comes from each place's land area (the `radius_miles` column, added to `data/us_places.csv` by `build_stops`; the rows themselves did not change). Consolidated cities answer to their common name ("Nashville" finds Nashville-Davidson).
+- Prefix search over sorted names (binary search), exact names first, then bigger places first. Size comes from each place's land area (the `radius_miles` column, added to `backend/data/us_places.csv` by `build_stops`; the rows themselves did not change). Consolidated cities answer to their common name ("Nashville" finds Nashville-Davidson).
 - Every label it returns is one the geocoder resolves locally, so a trip picked from the list makes exactly one outside call: the route.
 
 ## D29. Hosting: Vercel Services, one project, region fra1
 - One Vercel project with two services, the same setup as my earlier weather-routing app: the React build at `/`, Django at `/api/`. Services is in beta on Vercel; it is the documented way to ship a frontend and a Python backend as one deployment.
 - Region fra1 (Frankfurt): close to the FOSSGIS Valhalla server in Germany, which every trip under 925 miles calls.
-- Shared cache: Vercel's Runtime Cache, through Vercel's own `vercel-cache` package and a 50-line Django cache backend (`config/vercel_cache.py`). Elsewhere (local, Docker) the file cache stays. The package's usage telemetry is switched off.
+- Shared cache: Vercel's Runtime Cache, through Vercel's own `vercel-cache` package and a 50-line Django cache backend (`backend/config/vercel_cache.py`). Elsewhere (local, Docker) the file cache stays. The package's usage telemetry is switched off.
 - Python 3.14 on Vercel: Vercel's documentation lists 3.12, 3.13 and 3.14. `.python-version` says 3.14 so Vercel uses it; CI tests 3.12, 3.14 and 3.15.
 - Static files are served under `/api/static/`, because only `/api/` reaches Django.
 - Limits, said plainly in the README: the Nominatim 1-per-second limit is kept per server copy, not across copies; a cold start adds a few hundred ms to the first request.
@@ -129,3 +129,10 @@ Each entry: the decision, the options weighed, and why. Newest last.
 ## D31. The public address
 - `fuel-route-planner.vercel.app` belongs to another Vercel account, so the app lives at `fuel-stop-planner.vercel.app` (free, and it says what the app does). The project keeps the name "fuel-route-planner".
 - The User-Agent sent to Valhalla, OSRM and Nominatim names that live address, as their usage policies ask, so the services can see who is calling.
+
+## D32. One repository, two folders: backend/ and frontend/
+- The Django project (code, tests, data files, `pyproject.toml`, `uv.lock`, `Dockerfile`) moved into `backend/`, next to `frontend/`. Files were moved with `git mv`, so `git log --follow` still shows their history.
+- What spans both sides stays at the root: `docs/`, `postman/`, CI, `vercel.json`, `docker-compose.yml`, the `Makefile`, `.editorconfig`, the README and the licence.
+- `make dev` installs both sides on first run and starts both servers; `make check` runs everything CI runs. `docker compose up` builds both images: nginx serves the React build on port 8080 and passes `/api/` to Django, the same one-address setup as on Vercel. CI runs the compose setup on every push.
+- Vercel: the API service's root is now `backend/`; the Python version comes from `backend/.python-version`.
+- Licence: MIT, the usual choice for a portfolio project that others may read and reuse.

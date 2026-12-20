@@ -1,8 +1,8 @@
 # Fuel stop data: where each stop is, and how sure we are
 
-The fuel list (`data/fuel-prices-for-be-assessment.csv`) has names, addresses, cities and prices, but no coordinates. `python manage.py build_stops` (or `make data`) turns it into `data/stops.csv`, once, offline. The API only reads that file; it never geocodes a stop during a request.
+The fuel list (`backend/data/fuel-prices-for-be-assessment.csv`) has names, addresses, cities and prices, but no coordinates. `make data` (which runs `python manage.py build_stops` in `backend/`) turns it into `backend/data/stops.csv`, once, offline. The API only reads that file; it never geocodes a stop during a request.
 
-The numbers below come from `data/stops_report.json`, which the script writes every time it runs.
+The numbers below come from `backend/data/stops_report.json`, which the script writes every time it runs.
 
 ## Sources (all free, no key)
 
@@ -15,7 +15,7 @@ The numbers below come from `data/stops_report.json`, which the script writes ev
 | US Census 2020 state centres of population | Last resort |
 | US Census 2024 national outline (1:5,000,000) | The "is this in the USA?" check for start and finish |
 
-Downloads go to `data/raw/` (not committed). Running the script again gives the same file.
+Downloads go to `backend/data/raw/` (not committed). Running the script again gives the same file.
 
 ## Cleaning
 

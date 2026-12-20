@@ -45,11 +45,11 @@ flowchart LR
     C[Route: 1 call<br/>Valhalla truck under 925 mi,<br/>OSRM over it] --> D[Stops near the route<br/>KD-tree over 6,600 placed stops]
     D --> E[Fuel plan<br/>exact algorithm]
     E --> F[JSON + GeoJSON + map link]
-    G[(Fuel price CSV)] -. "offline, once: build_stops" .-> H[(data/stops.csv<br/>every stop placed)]
+    G[(Fuel price CSV)] -. "offline, once: build_stops" .-> H[(backend/data/stops.csv<br/>every stop placed)]
     H --> D
 ```
 
-1. **Placing the stops (offline, once).** The fuel price list has no coordinates. `python manage.py build_stops` places all 6,626 US stations: 3,428 at their exact interstate exit (matched to OpenStreetMap), the rest at their town's Census centre, with an uncertainty in miles for each. Nothing is geocoded while a request runs. Details and a 50-stop check against OpenStreetMap: [docs/DATA.md](docs/DATA.md).
+1. **Placing the stops (offline, once).** The fuel price list has no coordinates. `make data` (Django's `build_stops` command) places all 6,626 US stations: 3,428 at their exact interstate exit (matched to OpenStreetMap), the rest at their town's Census centre, with an uncertainty in miles for each. Nothing is geocoded while a request runs. Details and a 50-stop check against OpenStreetMap: [docs/DATA.md](docs/DATA.md).
 2. **Geocoding.** Coordinates are used as they are. "City, ST" is looked up in the local Census place table. Anything else (a street address, a landmark) goes to Nominatim, at most once a second, and is cached.
 3. **Routing.** One call. Valhalla's public server routes trucks but refuses trips over about 930 miles in a straight line, so longer trips use OSRM (car profile). The response says which one was used.
 4. **Stops near the route.** The route is resampled every half mile and put in a KD-tree on the sphere. Each stop gets its distance off the route and its mile along it. A stop counts if it is within 2 miles of the route, allowing for its location uncertainty.
@@ -170,44 +170,49 @@ The three example trips, repeated: Los Angeles to Las Vegas 6 ms, Dallas to Denv
 
 ## Run it locally
 
-You need Python 3.12 or newer, [uv](https://docs.astral.sh/uv/) and Node 22 or newer.
+You need [uv](https://docs.astral.sh/uv/) (it fetches Python 3.12 or newer) and Node 22 or newer.
 
 ```bash
-make setup          # Python packages and .env
-make run            # API on http://127.0.0.1:8000 (docs at /api/docs/)
-cd frontend && npm install && npm run dev   # app on http://localhost:5173
+git clone https://github.com/abdullahaljubayer-101/fuel-route-planner.git
+cd fuel-route-planner
+make dev            # installs both sides, then the API on :8000 and the app on http://localhost:5173
 ```
 
-Without uv: `pip install -r requirements.txt`. With Docker: `make docker` (API only).
+With Docker instead: `docker compose up --build`, then open http://localhost:8080 (nginx serves the app and passes `/api/` to Django).
 
-Checks, the same as CI: `make check` (ruff, mypy strict, pytest, then the frontend's oxlint, Prettier, TypeScript and Vitest).
+Checks, the same as CI: `make check` (ruff, mypy strict and pytest for the backend; oxlint, Prettier, TypeScript and Vitest for the frontend). `make help` lists every target.
 
 ## Tests and quality
 
 - **Backend:** 881 pytest tests, 99% line coverage. Every outside service is mocked, so they run offline. They include the brute-force check of the fuel plan, API tests for each error, and tests on real saved router answers.
 - **Frontend:** 31 Vitest + Testing Library tests, 97% line coverage: the trip form and its keyboard place search, share links, hover between table and map, errors and Try again.
-- **CI** (GitHub Actions): lint, types and tests on Python 3.12, 3.14 and 3.15; the frontend checks and build; the Docker image is built and must answer its health check.
+- **CI** (GitHub Actions): lint, types and tests on Python 3.12, 3.14 and 3.15; the frontend checks and build; `docker compose up` must serve the app and the API through one address.
 - **The live site** was checked end to end in a real browser after the last deploy: all three examples on desktop and phone, the map page, share links, place search, errors and Try again, and an axe-core accessibility audit (WCAG 2.1 A and AA rules) of the home, plan, error and map screens on desktop and phone, with no violations (50 checks).
 
 ## Project layout
 
 ```
-config/                 settings (all from environment variables), Vercel cache backend
-routeplanner/
-  api/                  serializers, views, error responses, response shaping
-  services/
-    geocoding.py        coordinates, local Census table, Nominatim
-    routing.py          Valhalla and OSRM, one call, cached
-    corridor.py         stops near the route (KD-tree)
-    fuel_plan.py        greedy and exact plans, no Django
-    planner.py          runs the steps, counts calls, times each stage
-    place_search.py     type-ahead from the Census table
-  stopdata/             the offline stop placement (build_stops)
-  templates/, static/   the plain map page (Leaflet)
-frontend/               React + TypeScript + Vite app
-data/                   the price list and the built stop and place files
+backend/                Django project (manage.py, pyproject.toml, uv.lock, Dockerfile)
+  config/               settings (all from environment variables), Vercel cache backend
+  routeplanner/
+    api/                serializers, views, error responses, response shaping
+    services/
+      geocoding.py      coordinates, local Census table, Nominatim
+      routing.py        Valhalla and OSRM, one call, cached
+      corridor.py       stops near the route (KD-tree)
+      fuel_plan.py      greedy and exact plans, no Django
+      planner.py        runs the steps, counts calls, times each stage
+      place_search.py   type-ahead from the Census table
+    stopdata/           the offline stop placement (build_stops)
+    templates/, static/ the plain map page (Leaflet)
+  data/                 the price list and the built stop and place files
+  tests/                pytest
+frontend/               React + TypeScript + Vite app (Dockerfile and nginx.conf for compose)
 docs/                   DATA.md, DECISIONS.md (every decision and why), PLAN.md
 postman/                Postman collection
+vercel.json             one Vercel project: frontend/ at /, backend/ at /api
+docker-compose.yml      both sides on http://localhost:8080
+Makefile                make dev, make check, make test, make lint, make help
 ```
 
 ## Free services and their rules

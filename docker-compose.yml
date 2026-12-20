@@ -1,9 +1,21 @@
+# The whole app in Docker: http://localhost:8080 serves the React build and passes /api to Django.
 services:
-  api:
-    build: .
-    ports:
-      - "8000:8000"
+  backend:
+    build: ./backend
     environment:
       # Set your own in production; this one is only for trying it out.
       DJANGO_SECRET_KEY: local-docker-only
-      HTTP_USER_AGENT: fuel-route-api/1.0 (local docker)
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      HTTP_USER_AGENT: fuel-route-plan/1.0 (+https://fuel-route-plan.vercel.app; local docker)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
