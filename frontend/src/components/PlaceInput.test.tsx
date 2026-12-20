@@ -69,6 +69,23 @@ describe('PlaceInput', () => {
     expect(box).toHaveValue('Dallas, TX')
   })
 
+  it('keeps the list closed when Escape comes before the suggestions', async () => {
+    let answer: (response: Response) => void = () => {}
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () => new Promise<Response>((resolve) => (answer = resolve)),
+    )
+    const user = userEvent.setup()
+    render(<Harness onValue={() => {}} />)
+    const box = screen.getByRole('combobox', { name: 'Start' })
+
+    await user.type(box, 'Dal')
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
+    await user.keyboard('{Escape}')
+    answer(jsonResponse(DALLAS))
+    await waitFor(() => expect(box).toHaveAttribute('aria-expanded', 'false'))
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+  })
+
   it('does not search for one letter, and ignores a failed search', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'))
     const user = userEvent.setup()

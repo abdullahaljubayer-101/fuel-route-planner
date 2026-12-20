@@ -154,7 +154,8 @@ a:hover {
   height: 100%;
 }
 
-.map {
+.app .map {
+  /* Beats MapLibre's own .maplibregl-map { position: relative }, which loads later. */
   position: absolute;
   inset: 0;
   background: var(--bg);

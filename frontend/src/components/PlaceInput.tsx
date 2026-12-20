@@ -72,8 +72,9 @@ export function PlaceInput({ label, value, onChange, placeholder, debounceMs = 1
       event.preventDefault()
       const place = shown[active]
       if (place) pick(place)
-    } else if (event.key === 'Escape' && showing) {
-      event.preventDefault()
+    } else if (event.key === 'Escape') {
+      // Closes the list now, and keeps it closed if suggestions arrive a moment later.
+      if (showing) event.preventDefault()
       setOpen(false)
     }
   }
