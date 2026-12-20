@@ -4,26 +4,29 @@
 
 **Live app: https://fuel-route-plan.vercel.app** · [API docs](https://fuel-route-plan.vercel.app/api/docs/) · Video walkthrough: _(link coming)_
 
+The earlier address, fuel-stop-planner.vercel.app, still works.
+
 Plan a US truck trip and the cheapest fuel stops along it. Enter a start and a finish, and the app shows the route on a map, where to fill up, how much to buy at each stop and what the fuel costs. The truck goes 500 miles on a tank, at 10 miles a gallon.
 
-Built for the Spotter Labs backend take-home (Django + Django REST framework), then given a React front end and hosted on Vercel.
+Built for the Spotter Labs backend take-home (Django + Django REST framework), then given a React + TypeScript front end and hosted on Vercel as one project.
 
 ![Los Angeles to New York: six fuel stops and the fuel bill](docs/images/plan-la-ny.png)
 
 ![Planning a trip in the app: pick an example, then hover the stops](docs/images/demo.gif)
 
+<p align="center"><img src="docs/images/phone-dallas-denver.png" alt="Dallas to Denver on a phone, with the bottom sheet at half height" width="280"> &nbsp; <img src="docs/images/plan-la-ny-dark.png" alt="Los Angeles to New York in dark mode" width="520"></p>
+
 ## What it does
 
 - **One call to the outside world per trip.** The route is the only outside call. Fuel stops were placed on the map ahead of time, and "City, ST" places are looked up in a local Census table. Every response says how many outside calls it made and how long each step took.
 - **The cheapest fuel, proven.** The fuel plan comes from an exact algorithm. In the tests, 320 random small trips are checked against a brute-force solver that tries every combination of stops, and 300 larger ones check the fast and the exact planner against each other.
-- **Fast.** On the live site, a repeat request takes 6 to 106 ms of our own work. The first request for a new trip adds one routing call of 0.1 to 0.3 s.
+- **Fast.** On the live site, a repeat request takes 6 to 107 ms of our own work. The first request for a new trip adds one routing call of 0.1 to 0.3 s. The app scores 99 for performance and 100 for accessibility and best practices in Lighthouse (desktop).
 - **Clear when a trip is impossible.** A stretch with no fuel stop within one tank, a place outside the USA, or the same start and finish each get a plain error that says where and why.
 
-<p align="center"><img src="docs/images/phone-dallas-denver.png" alt="Dallas to Denver on a phone" width="300"></p>
 
 ## Try it
 
-- In the app: click one of the three example trips, or type a start and a finish. The address bar always holds a link to the current plan, and **Copy share link** copies it.
+- In the app: click one of the three example trips, or type a start and a finish (`/` jumps to the form, Ctrl or Cmd + Enter plans). Hover a stop in the list to find it on the map, or a pin to find it in the list; click a stop to move the map to it. The address bar always holds a link to the current plan, and **Copy share link** copies it. Dark mode follows your system setting.
 - From a terminal:
 
 ```bash
@@ -55,6 +58,7 @@ flowchart LR
 4. **Stops near the route.** The route is resampled every half mile and put in a KD-tree on the sphere. Each stop gets its distance off the route and its mile along it. A stop counts if it is within 2 miles of the route, allowing for its location uncertainty.
 5. **The fuel plan.** With no cost per stop, this is the classic gas station problem, and a greedy rule is optimal: fill up when nothing cheaper is within reach, otherwise buy just enough to get to the next cheaper stop. With a cost per stop (the default, see below), the planner uses an exact dynamic programme over the fuel levels an optimal plan can have. Both are tested against a brute-force solver on small random cases.
 6. **The map.** The response has the route as GeoJSON with the stops as points, and a `map_url`: a plain Leaflet page that draws the plan without another routing call.
+7. **The app.** React + TypeScript (Vite) on a full-screen Leaflet map with OpenStreetMap tiles drawn in grey, a floating panel on desktop and a bottom sheet on phones. It calls the same public API (`GET /api/v1/route-plans/?start=...&finish=...`), so a share link is just the request in the address bar.
 
 ## API
 
@@ -158,15 +162,17 @@ From [docs/DATA.md](docs/DATA.md), built from the 8,151-row price list:
 
 ## Speed
 
-Measured on the live site on 19 Dec 2026, from a GitHub Actions machine in the US to the Vercel function in Frankfurt. "Our side" is the time spent in our code, measured by the server; "wall" includes the network.
+Measured on the live site on 20 Dec 2026, from a GitHub Actions machine in the US to the Vercel function in Frankfurt. "Our side" is the time spent in our code, measured by the server; "wall" includes the network.
 
-| Trip | First request (new route) | Repeat request |
+| Trip | First request (new route) | Repeat requests |
 | --- | --- | --- |
-| San Diego to Phoenix, 358 mi | 491 ms wall · 41 ms our side · 1 call | 179 ms wall · 8 ms our side · 0 calls |
-| Chicago to Atlanta, 756 mi | 442 ms wall · 78 ms our side · 1 call | 198 ms wall · 30 ms our side · 0 calls |
-| Seattle to Miami, 3,326 mi | 499 ms wall · 226 ms our side · 1 call | 282 ms wall · 106 ms our side · 0 calls |
+| San Diego to Phoenix, 358 mi | 482 ms wall · 41 ms our side · 1 call | 197 to 208 ms wall · 8 to 9 ms our side · 0 calls |
+| Chicago to Atlanta, 756 mi | 500 ms wall · 79 ms our side · 1 call | 196 to 232 ms wall · 31 ms our side · 0 calls |
+| Seattle to Miami, 3,326 mi | 587 ms wall · 232 ms our side · 1 call | 278 to 371 ms wall · 105 to 107 ms our side · 0 calls |
 
-The three example trips, repeated: Los Angeles to Las Vegas 6 ms, Dallas to Denver 20 ms, Los Angeles to New York 94 ms of our own work. The slowest step is the exact fuel plan on coast-to-coast trips (about 60 ms on the Vercel machine, about 20 ms in my build workspace); with `stop_cost_usd: 0` the greedy plan takes under 1 ms and the whole request about 35 ms. Times vary on Vercel's shared machines: in the final check after the last deploy, two repeat Seattle to Miami requests took 108 ms and 190 ms of our own work, most of it the fuel plan.
+The three example trips, repeated: Los Angeles to Las Vegas 6 ms, Dallas to Denver 20 ms, Los Angeles to New York 95 ms of our own work. The slowest step is the exact fuel plan on coast-to-coast trips (about 60 ms on the Vercel machine, about 20 ms in my build workspace); with `stop_cost_usd: 0` the greedy plan takes under 1 ms and the whole request about 33 ms. Times vary on Vercel's shared machines: in an earlier check, one repeat Seattle to Miami request took 190 ms of our own work.
+
+The app itself, in Lighthouse (desktop preset, run on the live site): performance 99, accessibility 100, best practices 100, SEO 100, for both the start page and a plan.
 
 ## Run it locally
 
@@ -185,9 +191,9 @@ Checks, the same as CI: `make check` (ruff, mypy strict and pytest for the backe
 ## Tests and quality
 
 - **Backend:** 881 pytest tests, 99% line coverage. Every outside service is mocked, so they run offline. They include the brute-force check of the fuel plan, API tests for each error, and tests on real saved router answers.
-- **Frontend:** 31 Vitest + Testing Library tests, 97% line coverage: the trip form and its keyboard place search, share links, hover between table and map, errors and Try again.
+- **Frontend:** 33 Vitest + Testing Library tests, 99% line coverage: the trip form, its place search and keyboard shortcuts, share links, hover between the stop list and the map, the folded form, dark mode, the phone sheet, errors and Try again. Leaflet is replaced by a small test double, since jsdom has no layout.
 - **CI** (GitHub Actions): lint, types and tests on Python 3.12, 3.14 and 3.15; the frontend checks and build; `docker compose up` must serve the app and the API through one address.
-- **The live site** was checked end to end in a real browser after the last deploy: all three examples on desktop and phone, the map page, share links, place search, errors and Try again, and an axe-core accessibility audit (WCAG 2.1 A and AA rules) of the home, plan, error and map screens on desktop and phone, with no violations (50 checks).
+- **The live site** was checked end to end in a real browser (Chromium) after the last deploy, 84 checks: the API (plans, errors, call counts, map pages), all three examples on desktop and phone, hover both ways, share links, keyboard shortcuts, place search, errors and Try again, dark mode, reduced motion, the phone sheet, the old address, and an axe-core audit (WCAG 2.1 A and AA rules) of the start, plan, error and map screens in light and dark, on desktop and phone, with no violations.
 
 ## Project layout
 
@@ -219,7 +225,7 @@ Makefile                make dev, make check, make test, make lint, make help
 
 - **Valhalla** (FOSSGIS public server) and **OSRM** (demo server): one routing call per new trip, at most one a second per server, a named User-Agent, results cached for 7 days.
 - **Nominatim**: only for inputs the local table does not know, at most one a second, cached for 30 days, never used for type-ahead (its policy forbids it).
-- **OpenStreetMap tiles** with attribution. Every response lists the attribution for the services it used.
+- **OpenStreetMap tiles** for the map, with attribution, drawn grey with a CSS filter. Every API response lists the attribution for the services it used.
 
 ## Limits and next steps
 
