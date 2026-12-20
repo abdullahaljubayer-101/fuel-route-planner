@@ -58,14 +58,14 @@ export function ResultView({
         </div>
       </dl>
 
-      <p className="explain">{explainPlan(plan)}</p>
-
       <StopTimeline
         plan={plan}
         activeStop={activeStop}
         onActiveStopChange={onActiveStopChange}
         onSelectStop={onSelectStop}
       />
+
+      <p className="explain">{explainPlan(plan)}</p>
 
       <div className="actions">
         <ShareButton url={shareUrl} />

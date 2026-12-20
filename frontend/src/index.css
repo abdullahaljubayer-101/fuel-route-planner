@@ -606,6 +606,15 @@ kbd {
   text-align: center;
 }
 
+.trip-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.trip-bar button {
+  flex: 1;
+}
+
 /* ---------- Examples ---------- */
 
 .examples {

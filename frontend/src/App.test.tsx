@@ -78,6 +78,10 @@ describe('App', () => {
     expect(screen.getByText('Planning the route and fuel stops…')).toBeInTheDocument()
     await screen.findByRole('heading', { name: 'Dallas, TX to Denver, CO' })
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('stop_cost_usd=0')
+    // The form is folded while the plan shows; Edit trip opens it with the link's options.
+    expect(screen.queryByRole('form', { name: 'Plan a trip' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit trip' }))
+    expect(screen.getByRole('combobox', { name: 'Start' })).toHaveValue('Dallas, TX')
     expect(screen.getByRole('radio', { name: '$0', hidden: true })).toBeChecked()
     expect(screen.getByText('changed')).toBeInTheDocument()
 
@@ -174,6 +178,23 @@ describe('App', () => {
     expect(String(fetchMock.mock.calls.at(-1)?.[0])).toBe(
       '/api/v1/route-plans/?start=Dallas%2C+TX&finish=Denver%2C+CO',
     )
+  })
+
+  it('starts a new trip with New trip, and opens the folded form with /', async () => {
+    mockApi([() => jsonResponse(makePlan()), () => jsonResponse(makePlan())])
+    const { user } = await planDallasDenver()
+    expect(screen.queryByRole('combobox', { name: 'Start' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'New trip' }))
+    expect(window.location.search).toBe('')
+    expect(
+      screen.getByRole('heading', { name: 'Plan the cheapest fuel stops for a US truck trip' }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Dallas → Denver' }))
+    await screen.findByRole('heading', { name: 'Dallas, TX to Denver, CO' })
+    await user.keyboard('/')
+    expect(screen.getByRole('combobox', { name: 'Start' })).toHaveFocus()
   })
 
   it('follows the system dark mode for the map tiles', async () => {

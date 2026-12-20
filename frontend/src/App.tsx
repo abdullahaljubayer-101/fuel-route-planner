@@ -35,6 +35,9 @@ export default function App() {
   const [activeStop, setActiveStop] = useState<number | null>(null)
   const [sheetOpen, setSheetOpen] = useState(true)
   const [focus, setFocus] = useState<{ sequence: number; key: number } | null>(null)
+  // With a plan on screen the form folds into one line; Edit trip opens it again.
+  const [editing, setEditing] = useState(false)
+  const [focusForm, setFocusForm] = useState(false)
   const dark = useMediaQuery(DARK)
   const mobile = useMediaQuery(MOBILE)
   const reducedMotion = useMediaQuery(REDUCED_MOTION)
@@ -77,14 +80,34 @@ export default function App() {
     const url = `${window.location.pathname}?${toSearchParams(next).toString()}`
     window.history.pushState(null, '', url)
     setActiveStop(null)
+    setEditing(false)
+    setFocusForm(false)
     setState({ status: 'loading', trip: next })
   }, [])
 
   const goHome = useCallback(() => {
     window.history.pushState(null, '', window.location.pathname)
     setSheetOpen(true)
+    setEditing(false)
     setState({ status: 'idle' })
   }, [])
+
+  const showForm = state.status === 'idle' || state.status === 'error' || editing
+
+  // "/" opens the folded form and puts the cursor in Start (the form handles it when open).
+  useEffect(() => {
+    if (showForm) return
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.target instanceof HTMLInputElement) return
+      event.preventDefault()
+      setSheetOpen(true)
+      setFocusForm(true)
+      setEditing(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [showForm])
 
   const padding = useMemo<MapPadding>(
     () =>
@@ -152,12 +175,31 @@ export default function App() {
               </div>
             )}
 
-            <TripForm
-              key={trip ? toSearchParams(trip).toString() : 'empty'}
-              initial={trip ?? undefined}
-              busy={state.status === 'loading'}
-              onSubmit={plan}
-            />
+            {showForm ? (
+              <TripForm
+                key={trip ? toSearchParams(trip).toString() : 'empty'}
+                initial={trip ?? undefined}
+                busy={state.status === 'loading'}
+                onSubmit={plan}
+                focusStart={focusForm}
+              />
+            ) : (
+              <div className="trip-bar">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setEditing(true)
+                    setSheetOpen(true)
+                  }}
+                >
+                  Edit trip
+                </button>
+                <button type="button" className="secondary" onClick={goHome}>
+                  New trip
+                </button>
+              </div>
+            )}
 
             {state.status !== 'done' && state.status !== 'loading' && (
               <ExampleChips onPick={plan} busy={false} />
@@ -190,7 +232,7 @@ export default function App() {
 
           <footer className="panel-footer">
             Prices from the assignment’s truck-stop list. Routes by Valhalla (FOSSGIS) and OSRM.
-            Places from the US Census. Map tiles by OpenFreeMap, data © OpenStreetMap contributors.
+            Places from the US Census. Map © OpenStreetMap contributors.
           </footer>
         </div>
       </aside>

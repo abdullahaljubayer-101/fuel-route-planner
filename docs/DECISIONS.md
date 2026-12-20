@@ -149,4 +149,5 @@ Each entry: the decision, the options weighed, and why. Newest last.
 - The map code (Leaflet, about 45 kB gzipped) loads as its own chunk after the panel has painted.
 - Dark mode follows the system setting, for the panel and the map tiles. Motion is short and small, and turns off with the system's reduced-motion setting (the map then jumps instead of flying).
 - The stop list replaces the table: each stop is a button, so hovering, focusing or clicking it highlights it on the map and moves the map to it; hovering a pin highlights its row. The pins are hidden from screen readers, because the list carries the same facts.
-- Keyboard: `/` jumps to the start field from anywhere, Ctrl or Cmd + Enter plans from any field.
+- With a plan on screen, the form folds into two buttons (Edit trip, New trip), so the headline numbers and the stops come first, which matters most in the half-height sheet on a phone.
+- Keyboard: `/` jumps to the start field from anywhere (and opens the folded form), Ctrl or Cmd + Enter plans from any field.

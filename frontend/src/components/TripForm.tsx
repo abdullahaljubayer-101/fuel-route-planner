@@ -15,6 +15,8 @@ interface Props {
   initial?: TripRequest
   busy: boolean
   onSubmit: (trip: TripRequest) => void
+  /** Put the cursor in Start when the form opens. */
+  focusStart?: boolean
 }
 
 const STOP_COST_CHOICES = [0, 10, 25]
@@ -40,7 +42,7 @@ function useSlashToFocus(target: RefObject<HTMLInputElement | null>) {
   }, [target])
 }
 
-export function TripForm({ initial, busy, onSubmit }: Props) {
+export function TripForm({ initial, busy, onSubmit, focusStart = false }: Props) {
   const [start, setStart] = useState(initial?.start ?? '')
   const [finish, setFinish] = useState(initial?.finish ?? '')
   const [fuelPercent, setFuelPercent] = useState(
@@ -53,6 +55,9 @@ export function TripForm({ initial, busy, onSubmit }: Props) {
   const ids = { fuel: useId(), cost: useId(), detour: useId(), keys: useId() }
   const startField = useRef<HTMLInputElement>(null)
   useSlashToFocus(startField)
+  useEffect(() => {
+    if (focusStart) startField.current?.focus()
+  }, [focusStart])
 
   function send() {
     if (!start.trim() || !finish.trim()) return
