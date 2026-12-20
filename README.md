@@ -32,7 +32,7 @@ curl -s https://fuel-route-plan.vercel.app/api/v1/route-plans/ \
   -d '{"start": "Los Angeles, CA", "finish": "New York, NY"}'
 ```
 
-- In Postman: import [`postman/fuel-route-api.postman_collection.json`](postman/fuel-route-api.postman_collection.json). It has every example trip, including Los Angeles to New York at the default $10 stop cost and at $0, and a nearly empty tank, each with a saved live response and tests.
+- In Postman: import [`postman/fuel-route-planner.postman_collection.json`](postman/fuel-route-planner.postman_collection.json). It has every example trip, including Los Angeles to New York at the default $10 stop cost and at $0, and a nearly empty tank, each with a saved live response and tests.
 
 ## How it works
 
