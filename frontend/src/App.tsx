@@ -201,10 +201,6 @@ export default function App() {
               </div>
             )}
 
-            {state.status !== 'done' && state.status !== 'loading' && (
-              <ExampleChips onPick={plan} busy={false} />
-            )}
-
             <div className="panel-result">
               {state.status === 'loading' && <ResultSkeleton />}
               {state.status === 'error' && (
@@ -228,6 +224,9 @@ export default function App() {
                 />
               )}
             </div>
+            {state.status !== 'done' && state.status !== 'loading' && (
+              <ExampleChips onPick={plan} busy={false} />
+            )}
           </main>
 
           <footer className="panel-footer">
