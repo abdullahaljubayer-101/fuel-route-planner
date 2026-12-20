@@ -327,7 +327,7 @@ wheels = [
 ]
 
 [[package]]
-name = "fuel-route-api"
+name = "fuel-route-planner"
 version = "1.0.0"
 source = { virtual = "." }
 dependencies = [

@@ -6,7 +6,7 @@ services:
       # Set your own in production; this one is only for trying it out.
       DJANGO_SECRET_KEY: local-docker-only
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
-      HTTP_USER_AGENT: fuel-route-plan/1.0 (+https://fuel-route-plan.vercel.app; local docker)
+      HTTP_USER_AGENT: fuel-route-planner/1.0 (+https://github.com/abdullahaljubayer-101/fuel-route-planner; local docker)
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/')"]
       interval: 5s

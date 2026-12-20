@@ -1,8 +1,8 @@
 # Fuel Route Planner
 
-[![CI](https://github.com/abdullahaljubayer-101/fuel-route-api/actions/workflows/ci.yml/badge.svg)](https://github.com/abdullahaljubayer-101/fuel-route-api/actions/workflows/ci.yml)
+[![CI](https://github.com/abdullahaljubayer-101/fuel-route-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/abdullahaljubayer-101/fuel-route-planner/actions/workflows/ci.yml)
 
-**Live app: https://fuel-stop-planner.vercel.app** · [API docs](https://fuel-stop-planner.vercel.app/api/docs/) · Video walkthrough: _(link coming)_
+**Live app: https://fuel-route-plan.vercel.app** · [API docs](https://fuel-route-plan.vercel.app/api/docs/) · Video walkthrough: _(link coming)_
 
 Plan a US truck trip and the cheapest fuel stops along it. Enter a start and a finish, and the app shows the route on a map, where to fill up, how much to buy at each stop and what the fuel costs. The truck goes 500 miles on a tank, at 10 miles a gallon.
 
@@ -27,7 +27,7 @@ Built for the Spotter Labs backend take-home (Django + Django REST framework), t
 - From a terminal:
 
 ```bash
-curl -s https://fuel-stop-planner.vercel.app/api/v1/route-plans/ \
+curl -s https://fuel-route-plan.vercel.app/api/v1/route-plans/ \
   -H 'Content-Type: application/json' \
   -d '{"start": "Los Angeles, CA", "finish": "New York, NY"}'
 ```
@@ -58,7 +58,7 @@ flowchart LR
 
 ## API
 
-Interactive docs: [/api/docs/](https://fuel-stop-planner.vercel.app/api/docs/) (OpenAPI schema at `/api/schema/`).
+Interactive docs: [/api/docs/](https://fuel-route-plan.vercel.app/api/docs/) (OpenAPI schema at `/api/schema/`).
 
 ### `POST /api/v1/route-plans/`
 
@@ -85,7 +85,7 @@ Response (Dallas to Denver, shortened):
 ```json
 {
   "plan_id": "ec974027444d73ca",
-  "map_url": "https://fuel-stop-planner.vercel.app/api/v1/route-plans/map/?start=Dallas%2C+TX&finish=Denver%2C+CO",
+  "map_url": "https://fuel-route-plan.vercel.app/api/v1/route-plans/map/?start=Dallas%2C+TX&finish=Denver%2C+CO",
   "start": {"query": "Dallas, TX", "label": "Dallas, TX", "lat": 32.79333, "lon": -96.76651, "source": "local"},
   "route": {"distance_miles": 882.2, "duration_hours": 13.16, "provider": "valhalla", "profile": "truck"},
   "fuel_stops": [

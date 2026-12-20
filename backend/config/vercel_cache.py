@@ -18,7 +18,7 @@ from django.core.cache.backends.locmem import LocMemCache
 from vercel.cache import RuntimeCache, get_cache
 
 # Every entry carries this tag, so clear() can expire them all at once.
-TAG = "fuel-route-api"
+TAG = "fuel-route-planner"
 # The in-memory copy holds the most recent entries only (a coast-to-coast route is ~160 KB).
 LOCAL_MAX_ENTRIES = 100
 
@@ -26,7 +26,7 @@ LOCAL_MAX_ENTRIES = 100
 class VercelRuntimeCache(BaseCache):
     def __init__(self, location: str, params: dict[str, Any]) -> None:
         super().__init__(params)
-        self._cache: RuntimeCache = get_cache(namespace=location or "fuel-route-api")
+        self._cache: RuntimeCache = get_cache(namespace=location or "fuel-route-planner")
         self._local = LocMemCache(
             f"{location}-local",
             {"TIMEOUT": params.get("TIMEOUT"), "OPTIONS": {"MAX_ENTRIES": LOCAL_MAX_ENTRIES}},

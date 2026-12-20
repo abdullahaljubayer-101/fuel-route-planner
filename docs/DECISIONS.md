@@ -136,3 +136,8 @@ Each entry: the decision, the options weighed, and why. Newest last.
 - `make dev` installs both sides on first run and starts both servers; `make check` runs everything CI runs. `docker compose up` builds both images: nginx serves the React build on port 8080 and passes `/api/` to Django, the same one-address setup as on Vercel. CI runs the compose setup on every push.
 - Vercel: the API service's root is now `backend/`; the Python version comes from `backend/.python-version`.
 - Licence: MIT, the usual choice for a portfolio project that others may read and reuse.
+
+## D33. New address and name (updates D31)
+- The app now lives at `fuel-route-plan.vercel.app`, and the repository is `fuel-route-planner`. `fuel-stop-planner.vercel.app` stays attached to the same Vercel project, so links already shared keep working.
+- The User-Agent sent to Valhalla, OSRM and Nominatim names the new address on Vercel (`fuel-route-planner/1.0 (+https://fuel-route-plan.vercel.app)`) and the repository when run locally or in Docker, as their usage policies ask.
+- The README, the Postman collection's `baseUrl` and the link preview tags (`og:url`, `og:image`) use the new address. The Python package and the cache namespaces are renamed to `fuel-route-planner` too; the shared cache starts empty once, which costs one routing call per trip.

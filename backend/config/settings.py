@@ -62,14 +62,14 @@ DATABASES: dict[str, dict[str, str]] = {}
 # restarts and is shared by every worker process; the same folder holds the rate-limit lock
 # files. On Vercel, functions share no disk: the cache is Vercel's Runtime Cache, shared by every
 # server copy in the region, and the lock files live in /tmp.
-_DEFAULT_CACHE_DIR = Path(tempfile.gettempdir()) / "fuel-route-api" if ON_VERCEL else ".cache"
+_DEFAULT_CACHE_DIR = Path(tempfile.gettempdir()) / "fuel-route-planner" if ON_VERCEL else ".cache"
 CACHE_DIR = BASE_DIR / env_str("CACHE_DIR", str(_DEFAULT_CACHE_DIR))
 CACHE_TIMEOUT_S = 7 * 24 * 3600
 CACHES: dict[str, dict[str, object]] = {
     "default": (
         {
             "BACKEND": "config.vercel_cache.VercelRuntimeCache",
-            "LOCATION": "fuel-route-api",
+            "LOCATION": "fuel-route-planner",
             "TIMEOUT": CACHE_TIMEOUT_S,
         }
         if ON_VERCEL
@@ -130,7 +130,9 @@ PLACES_FILE = Path(env_str("PLACES_FILE", str(BASE_DIR / "data" / "us_places.csv
 US_BOUNDARY_FILE = Path(env_str("US_BOUNDARY_FILE", str(BASE_DIR / "data" / "us_boundary.json")))
 
 # Outside services. All free and keyless; see docs/DECISIONS.md.
-HTTP_USER_AGENT = env_str("HTTP_USER_AGENT", "fuel-route-api/1.0 (+set HTTP_USER_AGENT in .env)")
+HTTP_USER_AGENT = env_str(
+    "HTTP_USER_AGENT", "fuel-route-planner/1.0 (+set HTTP_USER_AGENT in .env)"
+)
 HTTP_CONNECT_TIMEOUT_S = env_float("HTTP_CONNECT_TIMEOUT_S", 3.0)
 HTTP_READ_TIMEOUT_S = env_float("HTTP_READ_TIMEOUT_S", 20.0)
 

@@ -1,5 +1,5 @@
 [project]
-name = "fuel-route-api"
+name = "fuel-route-planner"
 version = "1.0.0"
 description = "Django API that plans a US truck route and the cheapest fuel stops along it."
 readme = "README.md"
