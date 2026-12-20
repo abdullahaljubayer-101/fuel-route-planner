@@ -1,4 +1,13 @@
-import { useId, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type RefObject,
+} from 'react'
+import { IS_MAC } from '../lib/platform'
 import { DEFAULT_OPTIONS, type TripRequest } from '../lib/tripQuery'
 import { PlaceInput } from './PlaceInput'
 
@@ -10,6 +19,27 @@ interface Props {
 
 const STOP_COST_CHOICES = [0, 10, 25]
 
+/** "/" from anywhere on the page jumps to the start field, as in most search-first apps. */
+function useSlashToFocus(target: RefObject<HTMLInputElement | null>) {
+  useEffect(() => {
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
+      const el = event.target
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        (el instanceof HTMLElement && el.isContentEditable)
+      )
+        return
+      event.preventDefault()
+      target.current?.focus()
+      target.current?.select()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [target])
+}
+
 export function TripForm({ initial, busy, onSubmit }: Props) {
   const [start, setStart] = useState(initial?.start ?? '')
   const [finish, setFinish] = useState(initial?.finish ?? '')
@@ -20,10 +50,11 @@ export function TripForm({ initial, busy, onSubmit }: Props) {
   const [countDetour, setCountDetour] = useState(
     initial?.countDetour ?? DEFAULT_OPTIONS.countDetour,
   )
-  const ids = { fuel: useId(), cost: useId(), detour: useId() }
+  const ids = { fuel: useId(), cost: useId(), detour: useId(), keys: useId() }
+  const startField = useRef<HTMLInputElement>(null)
+  useSlashToFocus(startField)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function send() {
     if (!start.trim() || !finish.trim()) return
     onSubmit({
       start,
@@ -34,13 +65,53 @@ export function TripForm({ initial, busy, onSubmit }: Props) {
     })
   }
 
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    send()
+  }
+
+  // Ctrl or Cmd + Enter plans from anywhere, even with the suggestion list open.
+  const sendFromShortcut = useEffectEvent(send)
+  useEffect(() => {
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault()
+        sendFromShortcut()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const changed =
+    fuelPercent !== 100 ||
+    stopCost !== DEFAULT_OPTIONS.stopCostUsd ||
+    countDetour !== DEFAULT_OPTIONS.countDetour
+
   return (
-    <form className="trip-form card" onSubmit={submit} aria-label="Plan a trip">
+    <form
+      className="trip-form"
+      onSubmit={submit}
+      aria-label="Plan a trip"
+      aria-describedby={ids.keys}
+    >
       <div className="places">
-        <PlaceInput label="Start" value={start} onChange={setStart} placeholder="Los Angeles, CA" />
+        <PlaceInput
+          ref={startField}
+          label="Start"
+          value={start}
+          onChange={setStart}
+          placeholder="City, address or lat,lon"
+        />
+        <PlaceInput
+          label="Finish"
+          value={finish}
+          onChange={setFinish}
+          placeholder="City, address or lat,lon"
+        />
         <button
           type="button"
-          className="swap"
+          className="swap icon-button"
           aria-label="Swap start and finish"
           title="Swap start and finish"
           onClick={() => {
@@ -48,19 +119,31 @@ export function TripForm({ initial, busy, onSubmit }: Props) {
             setFinish(start)
           }}
         >
-          ⇅
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path
+              d="M5 2.5v10M5 12.5 2.5 10M5 12.5 7.5 10M11 13.5v-10M11 3.5 8.5 6M11 3.5 13.5 6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
-        <PlaceInput label="Finish" value={finish} onChange={setFinish} placeholder="New York, NY" />
       </div>
-      <p className="hint">A US city (“Dallas, TX”), an address, or coordinates (“32.78,-96.80”).</p>
 
       <details className="advanced">
-        <summary>Advanced</summary>
+        <summary>
+          Advanced options
+          {changed && <span className="badge">changed</span>}
+        </summary>
         <div className="field">
-          <label htmlFor={ids.fuel}>
-            Fuel at the start: <strong>{fuelPercent}%</strong> of a tank (
-            {(fuelPercent * 5).toLocaleString('en-US')} miles)
-          </label>
+          <div className="field-head">
+            <label htmlFor={ids.fuel}>Fuel at the start</label>
+            <span className="value">
+              {fuelPercent}% · {(fuelPercent * 5).toLocaleString('en-US')} miles
+            </span>
+          </div>
           <input
             id={ids.fuel}
             type="range"
@@ -70,15 +153,16 @@ export function TripForm({ initial, busy, onSubmit }: Props) {
             value={fuelPercent}
             onChange={(event) => setFuelPercent(Number(event.target.value))}
             aria-describedby={`${ids.fuel}-help`}
+            aria-valuetext={`${fuelPercent}% of a tank, ${fuelPercent * 5} miles`}
           />
           <p id={`${ids.fuel}-help`} className="help">
-            A full tank covers the first 500 miles, so that fuel is not bought on the trip. Lower it
+            A full tank covers the first 500 miles, so that fuel isn’t bought on the trip. Lower it
             to plan from a nearly empty tank.
           </p>
         </div>
 
         <fieldset className="field">
-          <legend>Time cost of each fuel stop</legend>
+          <legend>Time cost of each stop</legend>
           <div className="segmented">
             {STOP_COST_CHOICES.map((choice) => (
               <label key={choice}>
@@ -95,7 +179,7 @@ export function TripForm({ initial, busy, onSubmit }: Props) {
           </div>
           <p className="help">
             Each stop takes the driver’s time. At $10 the plan won’t stop just to save a few cents.
-            It is never added to the fuel bill. $0 gives the strictly cheapest fuel.
+            It’s never added to the fuel bill. $0 gives the strictly cheapest fuel.
           </p>
         </fieldset>
 
@@ -109,7 +193,7 @@ export function TripForm({ initial, busy, onSubmit }: Props) {
           />
           <label htmlFor={ids.detour}>Count the miles to each stop and back</label>
           <p id={`${ids.detour}-help`} className="help">
-            Stops are within 2 miles of the route. When this is on, the extra miles use fuel too.
+            Stops are within 2 miles of the route. When this is on, those extra miles use fuel too.
           </p>
         </div>
       </details>
@@ -117,6 +201,9 @@ export function TripForm({ initial, busy, onSubmit }: Props) {
       <button type="submit" className="primary" disabled={busy}>
         {busy ? 'Planning…' : 'Plan the cheapest fuel'}
       </button>
+      <p id={ids.keys} className="shortcuts">
+        <kbd>/</kbd> to search · <kbd>{IS_MAC ? '⌘' : 'Ctrl'}</kbd> <kbd>Enter</kbd> to plan
+      </p>
     </form>
   )
 }

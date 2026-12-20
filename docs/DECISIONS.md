@@ -141,3 +141,11 @@ Each entry: the decision, the options weighed, and why. Newest last.
 - The app now lives at `fuel-route-plan.vercel.app`, and the repository is `fuel-route-planner`. `fuel-stop-planner.vercel.app` stays attached to the same Vercel project, so links already shared keep working.
 - The User-Agent sent to Valhalla, OSRM and Nominatim names the new address on Vercel (`fuel-route-planner/1.0 (+https://fuel-route-plan.vercel.app)`) and the repository when run locally or in Docker, as their usage policies ask.
 - The README, the Postman collection's `baseUrl` and the link preview tags (`og:url`, `og:image`) use the new address. The Python package and the cache namespaces are renamed to `fuel-route-planner` too; the shared cache starts empty once, which costs one routing call per trip.
+
+## D34. The redesigned interface
+- Layout: the map fills the screen; the trip form and the result sit in one slim floating panel (400 px) on desktop and in a bottom sheet on phones, which drops to half height when a plan arrives so the route stays in view. A neutral palette with one accent (blue), Inter (self-hosted, so no font request leaves the site), soft borders and one shadow.
+- Map: MapLibre GL with OpenFreeMap's Positron (light) and Dark styles. OpenFreeMap is free, needs no key or account, allows commercial use and has no view limits; MapLibre adds its attribution (OpenFreeMap, OpenMapTiles, OpenStreetMap). CARTO's light and dark tiles were the other candidate, but their raster tiles now need an API key, which means an account.
+- MapLibre is about 270 kB gzipped, so it loads as its own chunk after the panel has painted. Its web worker is bundled as a file, because MapLibre builds the worker's address at run time.
+- Dark mode follows the system setting, for the panel and the map tiles. Motion is short and small, and turns off with the system's reduced-motion setting (the map then jumps instead of flying).
+- The stop list replaces the table: each stop is a button, so hovering, focusing or clicking it highlights it on the map and moves the map to it; hovering a pin highlights its row. The pins are hidden from screen readers, because the list carries the same facts.
+- Keyboard: `/` jumps to the start field from anywhere, Ctrl or Cmd + Enter plans from any field.

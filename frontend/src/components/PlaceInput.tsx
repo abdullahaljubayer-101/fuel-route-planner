@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useState, type KeyboardEvent, type Ref } from 'react'
 import { searchPlaces } from '../api/client'
 import type { PlaceMatch } from '../api/types'
 
@@ -9,6 +9,7 @@ interface Props {
   placeholder: string
   /** Wait this long after the last key before searching. */
   debounceMs?: number
+  ref?: Ref<HTMLInputElement>
 }
 
 /**
@@ -17,7 +18,7 @@ interface Props {
  * highlighted, arrow keys move through the list, Enter picks, Escape closes (and then Enter
  * submits the text as typed, for an address the list does not know).
  */
-export function PlaceInput({ label, value, onChange, placeholder, debounceMs = 150 }: Props) {
+export function PlaceInput({ label, value, onChange, placeholder, debounceMs = 150, ref }: Props) {
   const id = useId()
   const listId = `${id}-list`
   const [matches, setMatches] = useState<PlaceMatch[]>([])
@@ -82,6 +83,7 @@ export function PlaceInput({ label, value, onChange, placeholder, debounceMs = 1
     <div className="place-input">
       <label htmlFor={id}>{label}</label>
       <input
+        ref={ref}
         id={id}
         type="text"
         role="combobox"

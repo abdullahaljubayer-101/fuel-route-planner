@@ -1,6 +1,24 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
+import { FakeMap, fakeMapLibre } from './fakeMapLibre'
+
+vi.mock('maplibre-gl', () => fakeMapLibre)
+
+/** Media queries the tests can switch: dark mode, phone width, reduced motion. */
+export const media: Record<string, boolean> = {}
+
+beforeEach(() => {
+  for (const key of Object.keys(media)) delete media[key]
+  FakeMap.instances = []
+  window.matchMedia = (query: string) =>
+    ({
+      matches: media[query] ?? false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }) as unknown as MediaQueryList
+})
 
 afterEach(() => {
   cleanup()

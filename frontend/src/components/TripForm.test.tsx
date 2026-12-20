@@ -14,7 +14,7 @@ describe('TripForm', () => {
 
     await user.type(screen.getByRole('combobox', { name: 'Start' }), 'Dallas, TX')
     await user.type(screen.getByRole('combobox', { name: 'Finish' }), 'Denver, CO')
-    await user.click(screen.getByText('Advanced'))
+    await user.click(screen.getByText('Advanced options'))
     fireEvent.change(screen.getByRole('slider'), { target: { value: '5' } })
     await user.click(screen.getByRole('radio', { name: '$0' }))
     await user.click(screen.getByRole('checkbox', { name: /Count the miles/ }))
